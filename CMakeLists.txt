@@ -1,0 +1,339 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(EightyOne VERSION 1.41 LANGUAGES C CXX)
+
+# Upstream code predates C++17 (it uses 'register', implicit conversions, ...).
+set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS ON)
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_EXTENSIONS ON)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+find_package(ZLIB REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# compile_commands.json for editors (clangd finds build/ automatically)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# No absolute paths in the programs: debug information and __FILE__ name
+# sources relative to the build directory, where the programs are (gdb
+# finds ../src/..., ../port/... and the generated ./forms/... from there).
+# The last map is tried first; the compiler's working directory (the build
+# directory) becomes ".".
+add_compile_options(-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=..
+                    -ffile-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=.
+                    $<$<NOT:$<CONFIG:Release>>:-gdwarf-4>)  # DWARF 5 (GCC 11) stores the build directory regardless
+
+set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set(PORT ${CMAKE_CURRENT_SOURCE_DIR}/port)
+
+# Same search order as the Borland project's INCLUDEPATH, with the
+# compatibility headers (vcl4.h, io.h, windows.h, ...) in front.
+set(EO_INCLUDE_DIRS
+  ${PORT}/facade
+  ${PORT}/core
+  ${PORT}/forms
+  ${CMAKE_CURRENT_BINARY_DIR}/forms
+  ${PORT}/compat
+  ${PORT}/host
+  ${PORT}
+  ${SRC}/Keypad ${SRC}/Joystick ${SRC}/Digitalker ${SRC}/SP0256
+  ${SRC}/BasicLoader ${SRC}/BasicLister ${SRC}/Chroma ${SRC}/Spectra
+  ${SRC}/RomCartridge ${SRC}/zxpand ${SRC}/cr81 ${SRC}/1541 ${SRC}/IECBus
+  ${SRC}/rzx ${SRC}/1772 ${SRC}/ide ${SRC}/libdsk ${SRC}/lib765
+  ${SRC}/Spectrum ${SRC}/Ace ${SRC}/tzx ${SRC}/peripherals ${SRC}/Timer
+  ${SRC}/zlib/minizip
+  ${SRC}/sound ${SRC}/DebugWin ${SRC}/wavtape ${SRC}/zxprinter
+  ${SRC}/zx81 ${SRC}/z80
+  ${SRC}
+)
+
+set(EO_WARNINGS -Wall -Wno-unknown-pragmas -Wno-unused-variable
+  -Wno-unused-but-set-variable -Wno-unused-function -Wno-parentheses
+  -Wno-sign-compare -Wno-char-subscripts -Wno-misleading-indentation)
+
+# ---------------------------------------------------------------- libdsk ---
+# Bundled copy, built with a Linux config.h (see src/libdsk/config.h).
+set(LIBDSK_SOURCES
+  compbz2.c compgz.c compress.c compsq.c crc16.c crctable.c
+  drvadisk.c drvcfi.c drvcpcem.c drvmyz80.c drvnwasp.c drvposix.c drvqm.c
+  drvrcpm.c
+  dskcheck.c dskcmt.c dskdirty.c dskerror.c dskfmt.c dskgeom.c dsklphys.c
+  dskopen.c dskpars.c dskread.c dskreprt.c dskretry.c dskrtrd.c dsksecid.c
+  dskseek.c dsksgeom.c dskstat.c dsktread.c dsktrkid.c dskwrite.c
+  remote.c rpccli.c rpcmap.c rpcpack.c rpcserv.c)
+list(TRANSFORM LIBDSK_SOURCES PREPEND ${SRC}/libdsk/)
+add_library(eo_libdsk STATIC ${LIBDSK_SOURCES})
+target_include_directories(eo_libdsk PUBLIC ${SRC}/libdsk)
+target_compile_options(eo_libdsk PRIVATE -w)
+target_link_libraries(eo_libdsk PUBLIC ZLIB::ZLIB)
+
+# ------------------------------------------------------------- emu core ---
+# Every non-form unit of EightyOne.bpr, minus the DirectX/Win32 back ends
+# (AccDraw_, sound/SoundDX, sound/midi) which the port replaces.
+set(CORE_SOURCES
+  z80/z80.c z80/z80_ops.c
+  zx81/zx81.cpp zx81/snap.cpp zx81/rompatch.cpp
+  zx81/zx80BasicLoader.cpp zx81/zx81BasicLoader.cpp
+  Spectrum/spec48.cpp Spectrum/spec48snap.cpp
+  Spectrum/specBasicLoader.cpp
+  Ace/ace.cpp
+  BasicLoader/IBasicLoader.cpp
+  BasicLister/IBasicLister.cpp
+  zx81/zx80BasicLister.cpp zx81/zx81BasicLister.cpp
+  Spectrum/spec48BasicLister.cpp Spectrum/spec128BasicLister.cpp
+  zx81config.cpp Utils.cpp symbolstore.cpp kbstatus.cpp floppy.c
+  1541/1541.c 1772/1770disk.c 1772/wd1770.c IECBus/iecbus.c
+  Chroma/Chroma.cpp Spectra/Spectra.cpp
+  Digitalker/Digitalk.cpp Digitalker/Digitalkdrv.cpp
+  SP0256/sp0256.c SP0256/sp0256_012.cpp SP0256/sp0256_al2.cpp SP0256/sp0256drv.cpp
+  Joystick/Joystick.cpp Keypad/keypad.cpp
+  ide/ide.cpp peripherals/dev8255.c rzx/rzx.c
+  RomCartridge/IF2RomCartridge.cpp
+  lib765/765drive.c lib765/765dsk.c lib765/765fdc.c lib765/765ldsk.c lib765/error.c
+  sound/sound.cpp
+  wavtape/WavCInterface.cpp wavtape/WavFile.cpp
+  tzx/TZXFILE.cpp tzx/tzxadd.cpp tzx/tzxevent.cpp tzx/tzxEventGeneral.cpp
+  tzx/tzxEventMisc.cpp tzx/tzxEventTurbo.cpp tzx/tzxload.cpp tzx/tzxsave.cpp
+  zxpand/ZXpand-emu.cpp zxpand/diskio.cpp zxpand/ff.cpp
+  zxpand/smbsd.cpp zxpand/wildcard.cpp zxpand/zxpandclass.cpp
+  zxpand/zxpandcom.cpp zxpand/zxpandcore.cpp
+  zlib/minizip/unzip.c zlib/minizip/ioapi.c
+)
+list(TRANSFORM CORE_SOURCES PREPEND ${SRC}/)
+
+set(PORT_SOURCES
+  ${PORT}/core/display.cpp
+  ${PORT}/core/emulator.cpp
+  ${PORT}/forms/forms.cpp
+  ${PORT}/compat/vcl_model.cpp
+  ${PORT}/core/tape.cpp
+  ${PORT}/compat/vcl_compat.cpp
+  ${PORT}/compat/comms.cpp
+  ${PORT}/compat/gdi.cpp
+  ${PORT}/host/host.cpp
+  ${PORT}/compat/win32_compat.c
+  ${PORT}/host/sound_host.cpp
+  ${PORT}/host/zxpand_dirlib.cpp
+)
+
+# ------------------------------------------------------------ forms ---
+# Upstream forms compiled unchanged against the headless VCL.  Their
+# controls are created from the .dfm by code generated with dfm2cpp.py.
+# The .cpp files are compiled from copies in the build tree so that quoted
+# includes of other forms (main_.h, Speed_.h ...) find the facades in
+# port/facade instead of the real form headers next to them in src/.
+set(FORM_GEN ${CMAKE_CURRENT_BINARY_DIR}/forms)
+file(MAKE_DIRECTORY ${FORM_GEN})
+set(FORM_SOURCES)
+
+# eo_form(<name> <class> <header> <dfm> [<source.cpp>]): generate <name>_dfm.cpp
+# from the .dfm; if a source is given, compile a copy of it with the
+# generated header force-included.
+function(eo_form name class header dfm)
+  add_custom_command(
+    OUTPUT ${FORM_GEN}/${name}_dfm.cpp ${FORM_GEN}/${name}_dfm.h
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/dfm2cpp.py
+            --dfm ${dfm} --header ${header} --class ${class}
+            --include ${header}
+            --out ${FORM_GEN}/${name}_dfm.cpp --out-header ${FORM_GEN}/${name}_dfm.h
+    DEPENDS ${dfm} ${header} ${CMAKE_CURRENT_SOURCE_DIR}/tools/dfm2cpp.py
+    COMMENT "Generating ${name} form from ${dfm}")
+  set(sources ${FORM_GEN}/${name}_dfm.cpp)
+  if(ARGC GREATER 4)
+    configure_file(${ARGV4} ${FORM_GEN}/${name}.cpp COPYONLY)
+    set_source_files_properties(${FORM_GEN}/${name}.cpp PROPERTIES
+      COMPILE_OPTIONS "-include;${FORM_GEN}/${name}_dfm.h"
+      OBJECT_DEPENDS ${FORM_GEN}/${name}_dfm.h)
+    list(APPEND sources ${FORM_GEN}/${name}.cpp)
+  endif()
+  set(FORM_SOURCES ${FORM_SOURCES} ${sources} PARENT_SCOPE)
+endfunction()
+
+eo_form(HW_       THW       ${SRC}/HW_.h             ${SRC}/HW_.dfm             ${SRC}/HW_.cpp)
+eo_form(kb_       TKb       ${SRC}/kb_.h             ${SRC}/kb_.dfm             ${SRC}/kb_.cpp)
+eo_form(SoundForm TMidiForm ${SRC}/sound/SoundForm.h ${SRC}/sound/SoundForm.dfm ${SRC}/sound/SoundForm.cpp)
+eo_form(TZXMan    TTZX      ${SRC}/tzx/TZXMan.h      ${SRC}/tzx/TZXMan.dfm      ${SRC}/tzx/TZXMan.cpp)
+eo_form(BasicLoaderOptions_ TLoadBasicListingOptionsForm
+        ${SRC}/BasicLoader/BasicLoaderOptions_.h ${SRC}/BasicLoader/BasicLoaderOptions_.dfm
+        ${SRC}/BasicLoader/BasicLoaderOptions_.cpp)
+eo_form(Artifacts_ TArtifacts ${SRC}/Artifacts_.h      ${SRC}/Artifacts_.dfm      ${SRC}/Artifacts_.cpp)
+eo_form(Speed_    TSpeed    ${SRC}/Speed_.h          ${SRC}/Speed_.dfm          ${SRC}/Speed_.cpp)
+eo_form(wavload_  TWavLoad  ${SRC}/wavtape/wavload_.h  ${SRC}/wavtape/wavload_.dfm ${SRC}/wavtape/wavload_.cpp)
+eo_form(Fullscreen TFSSettings ${SRC}/FullScreen.h    ${SRC}/Fullscreen.dfm      ${SRC}/Fullscreen.cpp)
+eo_form(Keyboard_ TKeyboard ${SRC}/Keyboard_.h         ${SRC}/Keyboard_.dfm       ${SRC}/Keyboard_.cpp)
+eo_form(KeyboardFunctions_ TKeyboardFunctions ${SRC}/KeyboardFunctions_.h ${SRC}/KeyboardFunctions_.dfm ${SRC}/KeyboardFunctions_.cpp)
+eo_form(Keypad_   TKeypad128 ${SRC}/Keypad_.h          ${SRC}/Keypad_.dfm         ${SRC}/Keypad_.cpp)
+eo_form(MemSave_  TMemSave  ${SRC}/MemSave_.h          ${SRC}/MemSave_.dfm        ${SRC}/MemSave_.cpp)
+eo_form(ZipFile_  TZipFile  ${SRC}/ZipFile_.h         ${SRC}/ZipFile_.dfm        ${SRC}/ZipFile_.cpp)
+eo_form(About_    TAbout    ${SRC}/About_.h          ${SRC}/About_.dfm          ${SRC}/About_.cpp)
+eo_form(tzxEditPause TEditPauseForm ${SRC}/tzx/tzxEditPause.h ${SRC}/tzx/tzxEditPause.dfm ${SRC}/tzx/tzxEditPause.cpp)
+eo_form(tzxEditArchive TEditArchiveInfo ${SRC}/tzx/tzxEditArchive.h ${SRC}/tzx/tzxEditArchive.dfm ${SRC}/tzx/tzxEditArchive.cpp)
+eo_form(tzxEditText TEditTextForm ${SRC}/tzx/tzxEditText.h ${SRC}/tzx/tzxEditText.dfm ${SRC}/tzx/tzxEditText.cpp)
+eo_form(tzxEditHWInfo TEditHWInfoForm ${SRC}/tzx/tzxEditHWInfo.h ${SRC}/tzx/tzxEditHWInfo.dfm ${SRC}/tzx/tzxEditHWInfo.cpp)
+eo_form(tzxEditGeneral TEditGeneralForm ${SRC}/tzx/tzxEditGeneral.h ${SRC}/tzx/tzxEditGeneral.dfm ${SRC}/tzx/tzxEditGeneral.cpp)
+eo_form(tzxEditData TEditDataForm ${SRC}/tzx/tzxEditData.h ${SRC}/tzx/tzxEditData.dfm ${SRC}/tzx/tzxEditData.cpp)
+eo_form(Interface1 TIF1  ${SRC}/Interface1.h      ${SRC}/Interface1.dfm      ${SRC}/Interface1.cpp)
+eo_form(Plus3Drives TP3Drive ${SRC}/Plus3Drives.h     ${SRC}/Plus3Drives.dfm     ${SRC}/Plus3Drives.cpp)
+eo_form(MakeHDF   TCreateHDF ${SRC}/MakeHDF.h         ${SRC}/MakeHDF.dfm         ${SRC}/MakeHDF.cpp)
+eo_form(zxprinter TZXPrinter ${SRC}/zxprinter/zxprinter.h ${SRC}/zxprinter/zxprinter.dfm ${SRC}/zxprinter/zxprinter.cpp)
+eo_form(SerialPort TSerialConfig ${SRC}/SerialPort.h  ${SRC}/SerialPort.dfm      ${SRC}/SerialPort.cpp)
+eo_form(Parallel  TParallelPort ${SRC}/Parallel.h    ${SRC}/Parallel.dfm        ${SRC}/Parallel.cpp)
+eo_form(DebugDbg TDbg ${SRC}/DebugWin/Debug.h ${SRC}/DebugWin/Debug.dfm ${SRC}/DebugWin/Debug.cpp)
+eo_form(EditFlagsDbg TEditFlag ${SRC}/DebugWin/EditFlags.h ${SRC}/DebugWin/EditFlags.dfm ${SRC}/DebugWin/EditFlags.cpp)
+eo_form(EditValueDbg TEditValue ${SRC}/DebugWin/EditValue_.h ${SRC}/DebugWin/EditValue_.dfm ${SRC}/DebugWin/EditValue_.cpp)
+eo_form(HistDbg THistoryBox ${SRC}/DebugWin/Hist.h ${SRC}/DebugWin/Hist.dfm ${SRC}/DebugWin/Hist.cpp)
+eo_form(ProfSampEditDbg TProfileSampleEdit ${SRC}/DebugWin/ProfSampEdit.h ${SRC}/DebugWin/ProfSampEdit.dfm ${SRC}/DebugWin/ProfSampEdit.cpp)
+eo_form(ProfilePlotDbg TProfilePlot ${SRC}/DebugWin/ProfilePlot_.h ${SRC}/DebugWin/ProfilePlot_.dfm ${SRC}/DebugWin/ProfilePlot_.cpp)
+eo_form(ProfilerDbg TProfiler ${SRC}/DebugWin/Profiler.h ${SRC}/DebugWin/Profiler.dfm ${SRC}/DebugWin/Profiler.cpp)
+eo_form(SearchSequenceDbg TSearchSequence ${SRC}/DebugWin/SearchSequence_.h ${SRC}/DebugWin/SearchSequence_.dfm ${SRC}/DebugWin/SearchSequence_.cpp)
+eo_form(SetBreakpointDbg TSetBreakpoint ${SRC}/DebugWin/SetBreakpoint_.h ${SRC}/DebugWin/SetBreakpoint_.dfm ${SRC}/DebugWin/SetBreakpoint_.cpp)
+eo_form(SplashScreen TSplash ${SRC}/SplashScreen.h ${SRC}/SplashScreen.dfm ${SRC}/SplashScreen.cpp)
+eo_form(BasicListerOptions TSaveBasicListingOptionsForm ${SRC}/BasicLister/BasicListerOptions_.h ${SRC}/BasicLister/BasicListerOptions_.dfm ${SRC}/BasicLister/BasicListerOptions_.cpp)
+eo_form(BasicListingFormatInfo TBasicListingFormatInfoForm ${SRC}/BasicLister/BasicListingFormatInfo_.h ${SRC}/BasicLister/BasicListingFormatInfo_.dfm ${SRC}/BasicLister/BasicListingFormatInfo_.cpp)
+eo_form(BasicLister TBasicLister ${SRC}/BasicLister/BasicLister_.h ${SRC}/BasicLister/BasicLister_.dfm ${SRC}/BasicLister/BasicLister_.cpp)
+eo_form(SoundOP TSoundOutput ${SRC}/sound/SoundOP.h ${SRC}/sound/SoundOP.dfm ${SRC}/sound/SoundOP.cpp)
+eo_form(memoryWindowDbg TMemoryWindow ${SRC}/memoryWindow.h ${SRC}/memoryWindow.dfm ${SRC}/memoryWindow.cpp)
+eo_form(LiveMemoryWindowDbg TLiveMemoryWindow ${SRC}/LiveMemoryWindow_.h ${SRC}/LiveMemoryWindow_.dfm ${SRC}/LiveMemoryWindow_.cpp)
+eo_form(SymBrowseDbg TSymbolBrowser ${SRC}/SymBrowse.h ${SRC}/SymBrowse.dfm ${SRC}/SymBrowse.cpp)
+eo_form(zx97Config TZX97Dialog ${SRC}/zx97Config.h      ${SRC}/zx97Config.dfm      ${SRC}/zx97Config.cpp)
+eo_form(main_     TForm1    ${PORT}/facade/main_.h   ${SRC}/main_.dfm)
+
+# ------------------------------------------------------------ resources ---
+# Files from port/resources compiled into the programs (tools/bin2c.py).
+set(RES_GEN ${CMAKE_CURRENT_BINARY_DIR}/resources)
+file(MAKE_DIRECTORY ${RES_GEN})
+set(RESOURCE_SOURCES)
+function(eo_resource file name)
+  add_custom_command(
+    OUTPUT ${RES_GEN}/${name}.cpp
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/bin2c.py
+            ${PORT}/resources/${file} ${RES_GEN}/${name}.cpp ${name}
+    DEPENDS ${PORT}/resources/${file} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bin2c.py
+    COMMENT "Embedding ${file}")
+  set(RESOURCE_SOURCES ${RESOURCE_SOURCES} ${RES_GEN}/${name}.cpp PARENT_SCOPE)
+endfunction()
+
+eo_resource(zx81.png zx81_png)          # the program's icon and the About box's picture
+
+add_library(eo_core STATIC ${CORE_SOURCES} ${PORT_SOURCES} ${FORM_SOURCES} ${RESOURCE_SOURCES})
+# Internal include path (compatibility headers, facades, upstream sources)
+# stays private; users of the library get the emulator API only.
+target_include_directories(eo_core PRIVATE ${EO_INCLUDE_DIRS} PUBLIC ${PORT}/core ${PORT}/host)
+target_compile_options(eo_core PRIVATE ${EO_WARNINGS})
+target_compile_definitions(eo_core PRIVATE EO_LINUX_PORT)
+set_source_files_properties(${SRC}/zxpand/zxpandcom.cpp PROPERTIES COMPILE_OPTIONS -Wno-narrowing)
+# minizip's decryption keeps the CRC table as unsigned long, the system
+# zlib's get_crc_table() returns z_crc_t (32 bits); ZipFile_.cpp never
+# opens password-protected entries, so leave decryption out.
+set_source_files_properties(${SRC}/zlib/minizip/unzip.c PROPERTIES COMPILE_DEFINITIONS NOUNCRYPT)
+target_link_libraries(eo_core PUBLIC eo_libdsk ZLIB::ZLIB)
+
+# ---------------------------------------------------------- headless test ---
+# Where the ROMs/ directory lives at run time.  By default the source
+# tree's src/, compiled in relative to the programs' directory (build/ ->
+# ../src), so the tree can be moved; an install sets an absolute path.
+set(EO_DATADIR "" CACHE PATH "Directory containing ROMs/ and Examples/ (empty: the source tree, relative to the programs)")
+if(EO_DATADIR AND NOT EO_DATADIR STREQUAL SRC)
+  set(EO_DATADIR_DEFINE "${EO_DATADIR}")
+else()
+  file(RELATIVE_PATH EO_DATADIR_DEFINE ${CMAKE_CURRENT_BINARY_DIR} ${SRC})
+endif()
+
+add_executable(eightyone-headless ${PORT}/headless/main.cpp)
+target_link_libraries(eightyone-headless PRIVATE eo_core)
+target_include_directories(eightyone-headless PRIVATE ${EO_INCLUDE_DIRS})
+target_compile_definitions(eightyone-headless PRIVATE EO_LINUX_PORT)
+target_compile_definitions(eightyone-headless PRIVATE EO_DEFAULT_DATADIR="${EO_DATADIR_DEFINE}/")
+
+# ------------------------------------------------------------------ tests ---
+enable_testing()
+add_executable(eo-core-tests ${PORT}/tests/core_tests.cpp)
+target_link_libraries(eo-core-tests PRIVATE eo_core)
+target_include_directories(eo-core-tests PRIVATE ${EO_INCLUDE_DIRS})
+target_compile_definitions(eo-core-tests PRIVATE EO_LINUX_PORT)
+target_compile_definitions(eo-core-tests PRIVATE EO_DEFAULT_DATADIR="${EO_DATADIR_DEFINE}/")
+add_test(NAME core COMMAND eo-core-tests)
+
+# -------------------------------------------------------------- GUI ---
+# wxWidgets 3.2 front end.  Slackware may have wxGTK3 3.0 installed next to
+# wxWidgets 3.2 (both SBo); pin wx-config to 3.2.
+option(EO_BUILD_GUI "Build the wxWidgets front end" ON)
+if(EO_BUILD_GUI)
+  set(wxWidgets_CONFIG_OPTIONS --version=3.2)
+  find_package(wxWidgets 3.2 REQUIRED COMPONENTS core base)
+  find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
+  include(${wxWidgets_USE_FILE})
+
+  add_executable(eightyone
+    ${PORT}/gui/app.cpp
+    ${PORT}/gui/mainframe.cpp
+    ${PORT}/gui/displaypanel.cpp
+    ${PORT}/gui/keymap.cpp
+    ${PORT}/gui/audio_sdl.cpp
+    ${PORT}/gui/formview.cpp
+    ${PORT}/gui/menubar.cpp
+    ${PORT}/gui/crashhandler.cpp
+    ${PORT}/gui/appicon.cpp
+    ${PORT}/gui/gamepads.cpp)
+  # Function names in crash reports (crashhandler.cpp).
+  set_target_properties(eightyone PROPERTIES ENABLE_EXPORTS ON)
+  # The form view works directly on the headless VCL controls: it alone sees
+  # the compatibility headers (included after the wx headers).
+  set_source_files_properties(${PORT}/gui/formview.cpp ${PORT}/gui/menubar.cpp PROPERTIES
+    INCLUDE_DIRECTORIES "${PORT}/facade;${PORT}/compat;${SRC}")
+  # The GUI sees only the emulator API, not the Win32/VCL compatibility
+  # headers (their macros and type names would clash with wx).
+  # (${SRC} for zx81config.h's machine constants only.)
+  target_include_directories(eightyone PRIVATE ${PORT}/gui ${SRC})
+  target_link_libraries(eightyone PRIVATE eo_core ${wxWidgets_LIBRARIES} SDL3::SDL3)
+  # wxGTK: the form view makes GTK's text boxes as compact as the Windows
+  # ones the forms were laid out for (formview.cpp, CompactStyle).
+  find_package(PkgConfig)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(GTK3 IMPORTED_TARGET gtk+-3.0)
+    if(GTK3_FOUND)
+      target_link_libraries(eightyone PRIVATE PkgConfig::GTK3)
+      target_compile_definitions(eightyone PRIVATE EO_HAVE_GTK3)
+    endif()
+  endif()
+  target_compile_definitions(eightyone PRIVATE EO_DEFAULT_DATADIR="${EO_DATADIR_DEFINE}/")
+  target_compile_options(eightyone PRIVATE ${EO_WARNINGS})
+
+  # The SDL3 game controller source, tested with SDL's virtual gamepad.
+  add_executable(eo-gamepad-tests ${PORT}/tests/gamepad_tests.cpp ${PORT}/gui/gamepads.cpp)
+  target_include_directories(eo-gamepad-tests PRIVATE ${PORT}/gui)
+  target_link_libraries(eo-gamepad-tests PRIVATE SDL3::SDL3)
+  target_compile_options(eo-gamepad-tests PRIVATE ${EO_WARNINGS})
+  add_test(NAME gamepads COMMAND eo-gamepad-tests)
+endif()
+
+# ------------------------------------------------------------- install ---
+# make install: the program, a desktop entry and its icon; with
+# -DEO_DATADIR=<dir> (e.g. /usr/share/eightyone, as the packages in
+# packages/ use) also the data it reads there.  Folders the emulator writes
+# to (and the examples) are copied to each user's ~/.config/EightyOne on
+# first run (seedUserFolders in port/core/emulator.cpp).
+include(GNUInstallDirs)
+if(EO_BUILD_GUI)
+  install(TARGETS eightyone RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+install(FILES ${PORT}/resources/eightyone.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${PORT}/resources/zx81.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
+        RENAME eightyone.png)
+if(EO_DATADIR AND NOT EO_DATADIR STREQUAL SRC)
+  install(DIRECTORY ${SRC}/ROMs "${SRC}/ROM Cartridges" ${SRC}/Documentation
+                    ${SRC}/NV_Memory ${SRC}/ZXpand_SD_Card
+          DESTINATION ${EO_DATADIR})
+  # Large disk images stay <image>.tar.xz (unpacked into each user's copy
+  # of Examples on first run); copies unpacked by older builds are left out.
+  install(DIRECTORY ${SRC}/Examples DESTINATION ${EO_DATADIR}
+          PATTERN "divIDETest.hdf" EXCLUDE PATTERN "ZXCFTest.hdf" EXCLUDE PATTERN "FatTest.vhd" EXCLUDE)
+  install(FILES "${SRC}/Release history.txt" DESTINATION ${EO_DATADIR})
+else()
+  install(CODE "message(WARNING \"EO_DATADIR not set: the installed program will look for its data in the source tree (${SRC})\")")
+endif()
