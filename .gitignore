@@ -1,0 +1,20 @@
+/build/
+/test/
+
+*.o
+*.ppm
+
+# original upstream release archive (kept for reference, not versioned)
+/*.zip
+
+# editor caches (clangd)
+/.cache/
+
+# Python bytecode (tools/dfm2cpp.py)
+__pycache__/
+
+# Large example disk images: kept in git as <image>.tar.xz, unpacked into
+# each user's copy of Examples (older builds unpacked them here)
+/src/Examples/Spectrum Programs/Storage (Non-Removable)/divIDE (Pavel Cimbal)/divIDETest.hdf
+/src/Examples/Spectrum Programs/Storage (Removable)/ZXCF (Sami Vehmaa)/ZXCFTest.hdf
+/src/Examples/ZX81 Programs/Storage (Non-Removable)/MWCFIde (Mike Wynne)/FatTest.vhd
