@@ -1,0 +1,14 @@
+libsdl3 (3.4.18-0~mint2) noble; urgency=medium
+
+  * Programs built against this package depend on libsdl3-0 (>= 3.4.18~):
+    3.4.18-0~mint1 required libsdl3-0 (>= 3.4.18), which it does not
+    satisfy itself, so they could not be installed.
+
+ -- Antonio Leal <antonioleal@yahoo.com>  Sun, 29 Nov 2026 13:20:00 +0000
+
+libsdl3 (3.4.18-0~mint1) noble; urgency=medium
+
+  * SDL 3.4.18 for Linux Mint 22 (Ubuntu 24.04 has no SDL3), built by
+    EightyOne-Linux's packages/Mint/build-deb.sh.
+
+ -- Antonio Leal <antonioleal@yahoo.com>  Sun, 29 Nov 2026 12:40:00 +0000

@@ -1473,7 +1473,8 @@ void FormView::AfterUserAction()
         }
         else Sync();
 
-        if (modal_ && (form_->ModalResult != mrNone || !form_->Visible))
+        // (IsModal(): the form's Close() may already have ended the loop.)
+        if (modal_ && IsModal() && (form_->ModalResult != mrNone || !form_->Visible))
                 EndModal(form_->ModalResult != mrNone ? form_->ModalResult : mrCancel);
 
         if (OnModelChanged) OnModelChanged();
@@ -1679,6 +1680,16 @@ int FormView::RunModal()
         modal_ = false;
         form_->Visible = false;
         return r;
+}
+
+// wxGTK's Hide() on a modal dialog ends its loop with wxID_CANCEL, and a
+// second EndModal() then asserts ("EndModal called twice"): end it here.
+void FormView::FormHidden()
+{
+        if (IsModal())
+                EndModal(form_->ModalResult != mrNone ? form_->ModalResult : mrCancel);
+        else
+                Hide();
 }
 
 wxRect FormView::Geometry(TControl* c) const

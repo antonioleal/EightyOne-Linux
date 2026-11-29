@@ -535,7 +535,7 @@ void floppy_eject(int drive)
                 if (drive==0) filename=LarkenPath0;
                 else filename=LarkenPath1;
 
-                a=open( filename, O_CREAT | O_RDWR | O_BINARY);
+                a=open( filename, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, 0644);
                 if (a!=-1)
                 {
                         write(a, LarkenDrive + (LARKENSIZE*drive), LARKENSIZE);

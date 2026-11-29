@@ -65,6 +65,17 @@ sudo apt install build-essential cmake pkgconf python3 zlib1g-dev \
                  libwxgtk3.2-dev libgtk-3-dev libsdl3-dev
 ```
 
+**Linux Mint 22** (Ubuntu 24.04 base): as Debian, but there is no SDL3
+package. `packages/Mint/build-deb.sh` builds and installs one first
+(`libsdl3-0`, `libsdl3-dev`, from the SDL release kept in
+`packages/Mint/sdl3`).
+
+**Arch Linux:**
+
+```sh
+sudo pacman -S --needed base-devel cmake python pkgconf wxwidgets-gtk3 sdl3
+```
+
 ## Building
 
 ```sh
@@ -98,8 +109,13 @@ Packages are the preferred way to install:
   `EightyOne-Linux` package (see `packages/Slackware/README`).
 - **Debian:** `packages/Debian/build-deb.sh` builds an `eightyone-linux`
   .deb (see `packages/Debian/README`).
+- **Linux Mint:** `packages/Mint/build-deb.sh` builds an `eightyone-linux`
+  .deb, and the SDL3 packages Mint 22 lacks (see `packages/Mint/README`).
+- **Arch Linux:** `packages/Arch/build-pkg.sh` builds and installs an
+  `eightyone-linux` package with makepkg (see `packages/Arch/README`).
 
-Both install the program as `/usr/bin/eightyone`. Its ROMs, documentation
+Each script builds the source tree it lives in, as it is on disk; no
+source tarball is needed. All of them install the program as `/usr/bin/eightyone`. Its ROMs, documentation
 and examples go to `/usr/share/eightyone`, and a desktop menu entry with an
 icon is added.
 
@@ -149,7 +165,7 @@ build/eightyone-headless --machine zx81 --frames 250 --type "p2+2|" --ppm out.pp
 | `port/host/` | The interface between the emulation core and its front end |
 | `port/tests/` | The regression tests run by `ctest` |
 | `tools/` | Build-time generators. `dfm2cpp.py` turns the forms' .dfm files into C++. |
-| `packages/` | Slackware and Debian packaging |
+| `packages/` | Slackware, Debian, Linux Mint and Arch Linux packaging |
 
 [PORTING.md](PORTING.md) describes the port in detail, feature by feature,
 with its design decisions and what is still missing.

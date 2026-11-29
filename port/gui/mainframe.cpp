@@ -370,7 +370,8 @@ void MainFrame::ShowForm(TForm* form)
 void MainFrame::HideForm(TForm* form)
 {
         auto it = formViews_.find(form);
-        if (it != formViews_.end()) it->second->Hide();
+        // (A modal one, e.g. the About box after OK, ends its loop.)
+        if (it != formViews_.end()) it->second->FormHidden();
         display_->SetFocus();
 }
 

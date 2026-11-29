@@ -1,4 +1,4 @@
-# EightyOne 1.41 – Linux port (Slackware64 15.0, Debian 13)
+# EightyOne 1.41 – Linux port (Slackware64 15.0, Debian 13, Linux Mint 22, Arch Linux)
 
 Stack: **CMake + GCC, wxWidgets 3.2 (GUI), SDL3 (sound and game
 controllers)**.  The emulation core and almost all of the original's
@@ -24,7 +24,7 @@ menu item of the Windows version is available.
 | Tools: BASIC lister, sound output, WAV loader, screenshots, memory blocks | working |
 | Upstream forms in the GUI (`port/gui/formview.cpp`) | generic: any headless form is shown as a wx dialog built from its .dfm (scaled to the GTK font); input drives the upstream event handlers and the widgets follow the model; menus, grids, list views, tool bars, glyphs, canvases (GDI emulation), question boxes |
 | Help: documentation, examples, release history, About, splash screen | working |
-| Packages | Slackware (`packages/Slackware`, used) and Debian (`packages/Debian`, not yet built on Debian) |
+| Packages | Slackware (`packages/Slackware`, used; also built on -current), Debian 13 (`packages/Debian`), Linux Mint 22 (`packages/Mint`, with its own SDL3 packages) and Arch Linux (`packages/Arch`): I ran first tests on each |
 
 Tests: `ctest` in the build directory runs `eo-core-tests` (one test per
 feature, 28: Z80 core, machines booting, tapes and listings,
@@ -416,10 +416,13 @@ and `ZXpand_SD_Card/` come from the Windows release (`ZX1541.nv` renamed
 `packages/Slackware/` holds the SlackBuild of the EightyOne-Linux package
 (`EightyOne-Linux.SlackBuild`,
 `slack-desc`, `EightyOne-Linux.info`, `README`, `doinst.sh`; SBo template,
-`EightyOne-Linux-1.41-x86_64-1_SBo.tgz`, about 4 MB).  It builds
-`EightyOne-Linux-1.41.tar.gz` placed next to it or, run from the repository,
-the last commit (`git archive HEAD`).  Requires wxWidgets 3.2 and SDL3
-(SBo).  The Debian packaging will go in `packages/Debian/`.
+`EightyOne-Linux-1.41-x86_64-1_SBo.tgz`, about 4 MB).  It builds the
+source tree it lives in (`../..`, as it is on disk), as do the Debian, Mint
+and Arch scripts: all four copy it with the same `tar` exclusions (git data,
+build output, `packages/`, the top-level upstream zips, the files
+`.gitignore` keeps out), so no source tarball is used.  Requires wxWidgets 3.2 and SDL3
+(SBo).  The other packages: see "Debian package", "Linux Mint package"
+and "Arch Linux package".
 
 ## Game controllers
 
@@ -552,7 +555,7 @@ changes (the viewer scrolls through its scroll bar's `OnChange`).  In
 column, unchanged bytes in the text colour, a changed one in red, and the
 ZX81 characters.
 
-Fix (user report: a crash scrolling the memory viewer on a Spectrum):
+Fix (my report: a crash scrolling the memory viewer on a Spectrum):
 at the end of the scroll range the last rows run past $FFFF; upstream's
 character column read those addresses before checking them, and the word
 view read $10000 for the word at $FFFF.  The Spectrum's paging indexes
@@ -627,7 +630,7 @@ emulator).  A `bsNone` form is a borderless, stay-on-top window centred on
 the screen.  The port creates its windows in a few milliseconds, so the
 splash then stays up for 1.5 seconds over the running emulator (a click
 closes it sooner) instead of vanishing at once.  It is shown at 75% of
-its design size (user request; guarded lines in the constructor scale the
+its design size (my request; guarded lines in the constructor scale the
 controls and the label font and stretch the picture; FormView now also
 scales fonts smaller than the default -11 down).  Test: the progress
 reaches the last step, the machine.
@@ -676,8 +679,7 @@ with upstream's).
 
 `packages/Debian/` holds a `debian/` directory (debhelper 13, CMake
 build system, `-DEO_DATADIR=/usr/share/eightyone`) and `build-deb.sh`,
-which exports the git tree's HEAD (or a source tarball) to a build
-directory, adds `debian/`, installs the build dependencies with
+which copies the local source tree (`../..`) to a build directory, adds `debian/`, installs the build dependencies with
 `mk-build-deps` and runs `dpkg-buildpackage -b`.  Build dependencies:
 cmake, pkgconf, python3, zlib1g-dev, libwxgtk3.2-dev, libgtk-3-dev,
 libsdl3-dev, so Debian 13 "trixie" or later (SDL3).  The Debian package
@@ -685,8 +687,50 @@ name is lowercase, `eightyone-linux` (the Slackware one stays
 `EightyOne-Linux`); the command is `eightyone`.  The package's tests are
 skipped (the core tests need the installed data directory); desktop and
 icon caches are updated by dpkg's triggers.  Not built here (no dpkg on
-Slackware): the user tests it on Debian.  The install layout was checked
-with the same CMake options into a scratch DESTDIR.
+Slackware): I build and test it on Debian 13.
+
+## Linux Mint package
+
+`packages/Mint/` is the Debian packaging for Linux Mint 22 (Ubuntu 24.04
+"noble" base): its `debian/` differs from Debian's only in the changelog
+(`1.41-1~mint22`, noble) and the description.  Mint 22 has wxWidgets 3.2
+but no SDL3, so `build-deb.sh` first runs `sdl3/build-sdl3-deb.sh` when
+`libsdl3-dev` is neither installed nor offered by apt (or an older build of
+ours is installed).  That script packages the SDL release named in
+`sdl3/debian/changelog` (3.4.18, tarball kept in `packages/Mint/sdl3`,
+downloaded from GitHub if missing, checked against a SHA-256) as
+`libsdl3-0` and `libsdl3-dev`, the Debian/Ubuntu names, so a later
+distribution SDL3 replaces them; the back ends (ALSA, PulseAudio, PipeWire,
+X11, Wayland ...) are loaded at run time.  Its shlibs entry is
+`libsdl3-0 (>= 3.4.18~)`: the `~` lets `3.4.18-0~mint2` satisfy what
+programs built against it require (`~mint1` did not).
+
+## Arch Linux package
+
+`packages/Arch/` holds a `PKGBUILD` (Arch's own `wxwidgets-gtk3` and
+`sdl3`), `ROMs-license.txt` and `build-pkg.sh`, which copies the source
+tree to `eightyone-linux-1.41/` next to the PKGBUILD in a build directory
+and runs `makepkg --syncdeps` (and `--install`, unless `--noinstall`).  The
+PKGBUILD builds from that copy (`$startdir`), so its only source entry is
+the licence file.  The licences go to `/usr/share/licenses/eightyone-linux`,
+the rest of the layout is as in the other packages.  Tests skipped as in
+Debian.
+
+## Fixes from the first builds on other distributions
+
+- Newer GCC (16) deleted the `memset` in `TObject::operator new` that gives
+  upstream forms their zero-filled start (an object's storage is undefined
+  until its constructor runs), so `TParallelPort::OKClick` `fclose()`d a
+  garbage `OutFile` at start-up.  CMakeLists.txt adds
+  `-fno-lifetime-dse` to the C++ flags when the compiler has it.
+- Closing a modal form from its own handler (the About box's OK:
+  `TForm::Close()`) hid the wx dialog, which in wxGTK already ends the
+  modal loop, then `AfterUserAction` called `EndModal` again ("EndModal
+  called twice" assertion).  `FormView::FormHidden()` now ends the loop
+  once with the form's result; `AfterUserAction` checks `IsModal()`.
+- `floppy.c` saved the Larken disk with `open(O_CREAT)` and no mode
+  (random permissions; a compile error with `_FORTIFY_SOURCE`): now
+  `O_CREAT | O_TRUNC`, mode 0644.
 
 ## Word-wrapped labels
 
@@ -712,7 +756,7 @@ never opens password-protected entries).
 
 ## Code comments
 
-The port's code is commented (user request): each file says what it
+The port's code is commented (my request): each file says what it
 replaces or does; each function its purpose, inputs and outputs where not
 obvious (a function emulating a Win32/VCL call names it and notes only the
 differences); non-obvious members and constants a short note.  Done:
@@ -743,7 +787,7 @@ the dialog, or the "create it?" question, attaches nothing.
 
 (Nothing pending.)
 
-Deferred (user: "forget it for now"):
+Deferred (I said "forget it for now"):
 
 - **External ROMs?** load the ROM files from
   outside the program's data directory instead of only `EO_DATADIR/ROMs`

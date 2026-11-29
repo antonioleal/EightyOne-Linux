@@ -40,6 +40,10 @@ public:
         // Run as a modal dialog until the form sets a modal result or closes.
         int RunModal();
 
+        // The form hid itself (TForm::Close()): end the modal loop, once,
+        // with the form's result, or hide a modeless form.
+        void FormHidden();
+
         // Form units (.dfm pixels at 13-pixel text) to this toolkit's pixels.
         static double DfmScale(wxWindow* w);
 

@@ -68,17 +68,23 @@ mkdir -p $TMP $PKG $OUTPUT
 cd $TMP
 rm -rf $PRGNAM-$VERSION
 
-# The source: $PRGNAM-$VERSION.tar.gz next to this script, or else (when
-# this script is run from the EightyOne-Linux repository, where it lives in
-# packages/Slackware) the repository's last commit.
-if [ -f $CWD/$PRGNAM-$VERSION.tar.gz ]; then
-  tar xvf $CWD/$PRGNAM-$VERSION.tar.gz
-elif git -c safe.directory="*" -C $CWD/../.. rev-parse --git-dir >/dev/null 2>&1; then
-  git -c safe.directory="*" -C $CWD/../.. archive --format=tar --prefix=$PRGNAM-$VERSION/ HEAD | tar xvf -
-else
-  echo "Source not found: put $PRGNAM-$VERSION.tar.gz in $CWD" >&2
+# The source: the EightyOne-Linux source tree this script lives in
+# (packages/Slackware, so ../..), as it is on disk, edits included.  Left
+# out: git data, build output, the packaging itself, the upstream release
+# zips in the top directory and the files .gitignore keeps out.  (No
+# wildcard here matches a "/", so ./*.zip is the top directory only.)
+SRCTREE=$(cd "$CWD/../.." && pwd)
+if [ ! -f "$SRCTREE/CMakeLists.txt" ] || [ ! -d "$SRCTREE/src" ] || [ ! -d "$SRCTREE/port" ]; then
+  echo "No EightyOne-Linux source tree in $SRCTREE: run this script from its place in the tree (packages/Slackware)" >&2
   exit 1
 fi
+mkdir -p "$TMP/$PRGNAM-$VERSION"
+tar cf - -C "$SRCTREE" --no-wildcards-match-slash \
+  --exclude=./.git --exclude=./build --exclude=./test --exclude=./.cache \
+  --exclude=./packages --exclude='./*.zip' \
+  --exclude='*.o' --exclude='*.ppm' --exclude=__pycache__ \
+  --exclude=divIDETest.hdf --exclude=ZXCFTest.hdf --exclude=FatTest.vhd \
+  . | tar xf - -C "$TMP/$PRGNAM-$VERSION"
 
 cd $PRGNAM-$VERSION
 chown -R root:root .

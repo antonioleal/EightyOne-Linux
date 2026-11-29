@@ -17,9 +17,9 @@ the ZXpand SD card.
 Requirements: wxWidgets (3.2, from SBo; wxGTK3 3.0 may stay installed)
 and SDL3.
 
-Source: put EightyOne-Linux-1.41.tar.gz next to the SlackBuild, or run the
-SlackBuild from the EightyOne-Linux repository (packages/Slackware), which
-then builds the repository's last commit.
+Source: the SlackBuild builds the EightyOne-Linux source tree it lives in
+(packages/Slackware, so ../..), as it is on disk (without its build
+directory and packaging); run it from there.
 
 To use a serial port (Interface 1 or TS2050 RS232) the user must be in
 the dialout group.

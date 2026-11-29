@@ -1,0 +1,15 @@
+EightyOne-Linux licences
+========================
+
+EightyOne (src/*) and the Linux port (port/*, tools/*, packages/*,
+CMakeLists.txt, build.sh): GPL-2.0-or-later, see GPL-2.
+  Copyright 2003-2025 Michael D Wynne, Charlie Robson, Paul Farrow and the
+  EightyOne contributors; Linux port copyright 2026 Antonio Leal.
+
+libdsk (src/libdsk/*): LGPL-2.0-or-later, copyright 2001 John Elliott
+  (full text in /usr/share/licenses/common/LGPL-2.0-or-later).
+
+ROM images (src/ROMs/*, src/ROM Cartridges/*): copyright their respective
+owners (Sinclair Research, Amstrad and others).  They are distributed as
+with upstream EightyOne 1.41, for use with the emulator; Amstrad has allowed
+the Sinclair ROMs to be distributed for use with emulators.

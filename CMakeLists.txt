@@ -13,6 +13,18 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
+# Upstream forms rely on starting zero-filled (the VCL's TObject.InitInstance):
+# TObject::operator new (port/compat/vcl_model.h) memsets them.  GCC treats an
+# object's storage as undefined until its constructor runs and may delete that
+# memset (GCC 16 does: TParallelPort::OKClick then fclose()d a garbage
+# OutFile at start-up); -fno-lifetime-dse keeps it.  Only that optimisation
+# changes; compilers without the option are left as they are.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-fno-lifetime-dse EO_HAVE_NO_LIFETIME_DSE)
+if(EO_HAVE_NO_LIFETIME_DSE)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-lifetime-dse>)
+endif()
+
 find_package(ZLIB REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
