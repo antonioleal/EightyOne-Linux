@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <dirent.h>
 #include <string.h>
+#include <strings.h>
 #include <string>
 #include <sys/stat.h>
 
@@ -29,6 +30,51 @@ const int FR_NO_PATH = 5;
 void dirGetExeLocation(char* buffer, int bufSize)
 {
         snprintf(buffer, bufSize, "%s", emulator.configpath);
+}
+
+// The ZX81 asks for upper-case names (LOAD "GAME" opens "GAME.P"), which
+// Windows finds whatever the case of the file on the card; Linux would
+// not.  Each component of the absolute 'path' after its first 'rootLen'
+// characters (the SD card root, ending in '/') that does not exist as it is
+// spelt is replaced, in place, by the name of an entry of its directory
+// that matches ignoring case.  A component with no match (a file about to
+// be created, a missing folder) and everything after it are kept as given.
+void dirMatchCase(char* path, size_t rootLen)
+{
+        size_t start = rootLen;
+        while (start < strlen(path))
+        {
+                size_t end = start;
+                while (path[end] && path[end] != '/') ++end;
+                const char saved = path[end];
+                path[end] = 0;
+
+                struct stat st;
+                bool found = stat(path, &st) == 0;
+                if (!found)
+                {
+                        std::string parent(path, start);
+                        if (DIR* d = opendir(parent.c_str()))
+                        {
+                                struct dirent* e;
+                                while (!found && (e = readdir(d)) != NULL)
+                                {
+                                        // same length, so it can replace the name in place
+                                        if (strcasecmp(e->d_name, path + start) == 0 &&
+                                            strlen(e->d_name) == end - start)
+                                        {
+                                                memcpy(path + start, e->d_name, end - start);
+                                                found = true;
+                                        }
+                                }
+                                closedir(d);
+                        }
+                }
+
+                path[end] = saved;
+                if (!found || !saved) return;
+                start = end + 1;
+        }
 }
 
 // Starts listing 'path' (a directory of the SD card); FR_OK or FR_NO_PATH.

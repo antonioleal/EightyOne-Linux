@@ -98,6 +98,16 @@ const char* createFullPath(const char *path)
          tempPath[idx] = '/';
    }
 
+#ifdef EO_LINUX_PORT
+   // Names on the card match whatever their case, as on Windows.
+   {
+      extern void dirMatchCase(char* path, size_t rootLen);
+      size_t rootLen = strlen(zxpandSDCardFolderRoot);
+      if (strlen(tempPath) >= rootLen)
+         dirMatchCase(tempPath, rootLen);
+   }
+#endif
+
    // if input path is a folder then add a slash
    struct stat lstats;
    if (-1 != stat(tempPath, &lstats))

@@ -27,7 +27,7 @@ menu item of the Windows version is available.
 | Packages | Slackware (`packages/Slackware`, used; also built on -current), Debian 13 (`packages/Debian`), Linux Mint 22 (`packages/Mint`, with its own SDL3 packages) and Arch Linux (`packages/Arch`): I ran first tests on each |
 
 Tests: `ctest` in the build directory runs `eo-core-tests` (one test per
-feature, 28: Z80 core, machines booting, tapes and listings,
+feature, 29: Z80 core, machines booting, tapes and listings,
 snapshots, hardware and sound settings, Interface 1, ZX Printer, ports,
 game controllers, debugger, memory viewer, menus, question boxes ...)
 and `eo-gamepad-tests` (SDL3 virtual gamepads).
@@ -153,7 +153,7 @@ All changes are guarded by `EO_LINUX_PORT` or are harmless on Windows:
 `configuration.h` (32-bit `DWORD`, path separators), `zx81config.cpp` (folder
 constants, `PrependFolder`), `Utils.cpp` (path splitting), `libdsk/config.h`
 and `lib765/config.h` (Linux configuration), `rzx/rzx.h`, `zxpand/ff.cpp`
-(64-bit), `Utils.cpp` (`EnumeratePorts`: Linux serial ports),
+(64-bit; SD card names matched ignoring case, see below), `Utils.cpp` (`EnumeratePorts`: Linux serial ports),
 `memoryWindow.h` (`__property BaseAddress`),
 `Parallel.cpp`/`SerialPort.cpp` (fixes above),
 `Interface1.cpp`/`MakeHDF.cpp` (fixes above), `tzx/tzxevent.cpp` (stop at the end of the tape when the
@@ -414,6 +414,14 @@ zx97Config.cpp and zxpand/smbsd.cpp), the ZXpand's SD card
 Help menus open them; their disk images can be written to).  `NV_Memory/`
 and `ZXpand_SD_Card/` come from the Windows release (`ZX1541.nv` renamed
 `zx1541.nv`, the name the code uses).
+
+The ZXpand asks for its files in upper case (`LOAD "GAME"` opens
+`GAME.P`, the boot program is `MENU.P`), which Windows finds whatever the
+case of the names on the card.  `createFullPath` (zxpand/ff.cpp, guarded)
+passes every SD card path through `dirMatchCase` (zxpand_dirlib.cpp): a
+component that does not exist as spelt is replaced by a directory entry
+that matches it ignoring case; new files keep the name given.  Test: upper-case
+names find `MENU.p` and a file in a mixed-case folder.
 
 `packages/Slackware/` holds the SlackBuild of the EightyOne-Linux package
 (`EightyOne-Linux.SlackBuild`,

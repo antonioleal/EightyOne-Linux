@@ -1157,6 +1157,32 @@ static void testUserFolders(const std::string& config)
         CHECK(found, "Help > examples menu lists the user's copy");
 }
 
+// ZXpand SD card: the ZX81 asks for upper-case names (LOAD "GAME" opens
+// "GAME.P"); they find the card's files whatever their case, as on Windows.
+extern void SetRoot(const char* root);
+extern const char* createFullPath(const char* path);
+
+static void testZXpandNames(const std::string& config)
+{
+        printf("zxpand-names\n");
+        std::string card = config + "/ZXpand_SD_Card/";
+        mkdir((card + "Games").c_str(), 0755);
+        FILE* f = fopen((card + "Games/PacMan.p").c_str(), "wb");
+        if (f) fclose(f);
+
+        SetRoot("ZXpand_SD_Card");
+        const char* p = createFullPath("MENU.P");
+        CHECK(p && std::string(p) == card + "MENU.p", "MENU.P finds the card's MENU.p (boot program)");
+        p = createFullPath("/GAMES/PACMAN.P");
+        CHECK(p && std::string(p) == card + "Games/PacMan.p", "/GAMES/PACMAN.P finds Games/PacMan.p");
+        p = createFullPath("GAMES");
+        CHECK(p && std::string(p) == card + "Games/", "GAMES finds the folder Games");
+        p = createFullPath("NEW.P");
+        CHECK(p && std::string(p) == card + "NEW.P", "a new file keeps the name given");
+        p = createFullPath("/NOFOLDER/menu.p");
+        CHECK(p && std::string(p) == card + "NOFOLDER/menu.p", "... also under a missing folder");
+}
+
 // Snapshots: save, scramble the machine, load, and compare RAM and the
 // Z80's registers with what was saved.
 struct MachineState
@@ -1670,6 +1696,7 @@ int main()
         testZXPrinter(config);
         testPorts(config);
         testUserFolders(config);
+        testZXpandNames(config);
         testSnapshots(config);
         testDebugger();
         testMemoryViewer();
