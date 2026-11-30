@@ -5,7 +5,7 @@
 # Usage: ./build.sh [options]
 #
 #   -c, --clean     remove the build directory first (full rebuild)
-#   -x, --distclean remove everything generated (build directory, caches,
+#   -x, --distclean remove everything generated (build directories, caches,
 #                   unpacked example disk images, the wxWidgets, SDL3 and
 #                   CMake builds in deps/ but not their downloads) and stop: leaves
 #                   only what is needed to build from source
@@ -59,7 +59,7 @@ if [ "$DISTCLEAN" = 1 ]; then
                 rm -rf -- "$path"
                 removed=1
         done < <(find . -path ./.git -prune -o \( \
-                        \( -path "./$BUILD_DIR" -o -path ./.cache -o -name __pycache__ -o \
+                        \( -path "./$BUILD_DIR" -o -path ./build-release -o -path ./.cache -o -name __pycache__ -o \
                            -path ./deps/macos -o -path ./deps/src -o -path ./deps/build -o -path ./deps/cmake \) -prune -print0 \) -o \
                         \( -type f \( -name '*.o' -o -name '*.ppm' \) -print0 \))
         # Example disk images unpacked from <image>.tar.xz by older builds
