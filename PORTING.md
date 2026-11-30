@@ -151,15 +151,17 @@ On macOS the `eightyone` target is `EightyOne.app` (`MACOSX_BUNDLE`,
   tape, snapshot and listing extensions with `LSHandlerRank` Alternate (it
   offers to open them, never becomes their default application, e.g. for
   .zip, .wav or .txt).
-- `EightyOne.icns`, made at build time from `port/resources/zx81.png` with
-  `sips` and `iconutil` (the PNG is 128 pixels, so the larger sizes are
-  scaled up).
+- `EightyOne.icns`, made at build time with `sips` and `iconutil`, in all
+  sizes up to 1024 pixels, from `port/resources/macos/EightyOne-1024.png`.
+  That PNG is rendered from `EightyOne.svg`, a vector redrawing of the
+  port's ZX81 picture (`zx81.png` is only 128 pixels; it stays the window
+  and About box picture); the SVG says how to render it again.
 - The data (`ROMs/`, `ROM Cartridges/`, `Documentation/`, `Examples/`,
-  `NV_Memory/`, `ZXpand_SD_Card/`, `Release history.txt`) is copied into
-  `Contents/Resources` after each link (`rsync`, without unpacked example
-  disk images), and `EO_DEFAULT_DATADIR` is `../Resources/` (relative to
+  `NV_Memory/`, `ZXpand_SD_Card/`, `Release history.txt`) is kept up to
+  date in `Contents/Resources` by the `eightyone-data` target at every
+  build (`rsync --delete` per folder, without unpacked example disk
+  images), and `EO_DEFAULT_DATADIR` is `../Resources/` (relative to
   `Contents/MacOS`).  The app is self-contained and can be moved anywhere.
-  A data-only change needs a relink to be copied (`./build.sh -c`).
 - `cmake --install` puts the app in `<prefix>/Applications`; the Linux
   install rules (desktop entry, `/usr/share/eightyone`) are skipped.
 
@@ -193,10 +195,16 @@ build/eightyone-headless --machine zx81 --frames 250 --type "p2+2|" --ppm out.pp
 build/eightyone-headless --load game.p --frames 600 --ppm out.ppm   # auto-loads
 ```
 
-Requirements: the Xcode command line tools (`xcode-select --install`: Clang,
-the macOS SDK, zlib), CMake 3.16 or later and Python 3 (Python generates the
-form code at build time).  Nothing else: wxWidgets and SDL3 come from
-`tools/macos/build-deps.sh` (see "macOS port").  `-DEO_BUILD_GUI=OFF` builds
+Requirements: Xcode or its command line tools (`xcode-select --install`:
+Clang, make, git, Python 3, the macOS SDK with zlib; Python generates the
+form code at build time).  Nothing else: the scripts set up the rest in
+`deps/`.  `tools/macos/get-cmake.sh` prints the cmake to use: the installed
+one if it is 3.16 or later, else Kitware's universal CMake 4.4.5 (pinned
+and SHA-256-checked like the libraries; a patch release over a month old
+when pinned), downloaded once into `deps/cmake`.  `build.sh`,
+`build-deps.sh` and `make-dmg.sh` use it (as `$CMAKE`; CMakeLists.txt
+passes its own `CMAKE_COMMAND` to `build-deps.sh`).  wxWidgets and SDL3
+come from `tools/macos/build-deps.sh` (see "macOS port").  `-DEO_BUILD_GUI=OFF` builds
 without the GUI (and without wx/SDL3, so without building `deps/`).
 `build.sh` uses `sysctl` for the number of CPUs and no `readlink -f`
 (missing before macOS 12.3).
@@ -249,12 +257,13 @@ port/gui/            wxWidgets front end: app.cpp, mainframe.cpp (menus, timing,
                      IHost), displaypanel.cpp, keymap.cpp (wx keys -> VK codes),
                      audio_sdl.cpp (SDL3 audio stream), formview.cpp (wx dialogs
                      for upstream forms)
-port/resources/macos/ Info.plist.in for EightyOne.app
+port/resources/macos/ Info.plist.in, the app icon (EightyOne.svg, EightyOne-1024.png)
 port/headless/       command-line runner
 port/tests/          CTest regression tests
 tools/fix-includes.py        include rewriter (case + '\' → '/')
 tools/dfm2cpp.py             .dfm (text or binary) → C++ that creates a form's controls
 tools/macos/build-deps.sh    downloads and builds wxWidgets and SDL3 into deps/
+tools/macos/get-cmake.sh     the installed cmake, or downloads CMake into deps/
 packages/macOS/              make-dmg.sh (disk image), LICENSES.txt, README
 deps/                        wxWidgets and SDL3 (generated, not in git)
 build/forms/                 generated form code and build copies of HW_.cpp, kb_.cpp
@@ -901,7 +910,6 @@ macOS, still to try:
 - `packages/macOS/make-dmg.sh` end to end, and the disk image on a Mac
   that has never built the project (Gatekeeper, ad hoc signature).
 - The forms with Cocoa's small controls, form by form, as was done for GTK.
-- A larger icon (the app icon is scaled up from 128 pixels).
 
 Deferred (I said "forget it for now"):
 

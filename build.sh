@@ -6,8 +6,8 @@
 #
 #   -c, --clean     remove the build directory first (full rebuild)
 #   -x, --distclean remove everything generated (build directory, caches,
-#                   unpacked example disk images, the wxWidgets and SDL3
-#                   builds in deps/ but not their downloads) and stop: leaves
+#                   unpacked example disk images, the wxWidgets, SDL3 and
+#                   CMake builds in deps/ but not their downloads) and stop: leaves
 #                   only what is needed to build from source
 #   -d, --debug     Debug build (default: RelWithDebInfo)
 #   -r, --release   Release build
@@ -60,7 +60,7 @@ if [ "$DISTCLEAN" = 1 ]; then
                 removed=1
         done < <(find . -path ./.git -prune -o \( \
                         \( -path "./$BUILD_DIR" -o -path ./.cache -o -name __pycache__ -o \
-                           -path ./deps/macos -o -path ./deps/src -o -path ./deps/build \) -prune -print0 \) -o \
+                           -path ./deps/macos -o -path ./deps/src -o -path ./deps/build -o -path ./deps/cmake \) -prune -print0 \) -o \
                         \( -type f \( -name '*.o' -o -name '*.ppm' \) -print0 \))
         # Example disk images unpacked from <image>.tar.xz by older builds
         while IFS= read -r -d '' archive; do
@@ -82,7 +82,7 @@ if [ "$DISTCLEAN" = 1 ]; then
         exit 0
 fi
 
-for tool in cmake make c++; do
+for tool in make c++; do
         command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
 
@@ -106,20 +106,21 @@ if [ -f "$BUILD_DIR/CMakeCache.txt" ] &&
         rm -f "$BUILD_DIR/CMakeCache.txt"
 fi
 
+# CMake: the installed one, else downloaded into deps/cmake.  Then
 # wxWidgets and SDL3 (the configure step would build them too, silently).
-if [ "$(uname)" = Darwin ]; then
-        tools/macos/build-deps.sh -j"$JOBS"
-fi
+CMAKE=$(tools/macos/get-cmake.sh)
+export CMAKE
+tools/macos/build-deps.sh -j"$JOBS"
 
 echo "==> Configuring ($BUILD_TYPE)"
-cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" >/dev/null
+"$CMAKE" -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" >/dev/null
 
 echo "==> Compiling with $JOBS jobs"
-cmake --build "$BUILD_DIR" -- -j"$JOBS"
+"$CMAKE" --build "$BUILD_DIR" -- -j"$JOBS"
 
 if [ "$TEST" = 1 ]; then
         echo "==> Running tests"
-        (cd "$BUILD_DIR" && ctest --output-on-failure)
+        (cd "$BUILD_DIR" && "$(dirname "$CMAKE")/ctest" --output-on-failure)
 fi
 
 if [ -d "$BUILD_DIR/EightyOne.app" ]; then

@@ -41,15 +41,17 @@ VERSION=$(sed -n 's/^project(EightyOne VERSION \([0-9.]*\).*/\1/p' "$TOP/CMakeLi
 APP=$BUILD/EightyOne.app
 DMG=$OUT/EightyOne-macOS-$VERSION.dmg
 
+CMAKE=$("$TOP/tools/macos/get-cmake.sh")
+export CMAKE
 "$TOP/tools/macos/build-deps.sh" -j"$JOBS"
 
 echo "==> Building EightyOne-macOS $VERSION (Release, arm64 + x86_64)"
 rm -rf "$APP"
-cmake -S "$TOP" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release >/dev/null
-cmake --build "$BUILD" -j"$JOBS"
+"$CMAKE" -S "$TOP" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release >/dev/null
+"$CMAKE" --build "$BUILD" -j"$JOBS"
 
 echo "==> Testing"
-(cd "$BUILD" && ctest --output-on-failure)
+(cd "$BUILD" && "$(dirname "$CMAKE")/ctest" --output-on-failure)
 
 lipo "$APP/Contents/MacOS/EightyOne" -verify_arch arm64 x86_64 ||
         { echo "EightyOne.app is not universal" >&2; exit 1; }

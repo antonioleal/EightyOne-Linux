@@ -57,9 +57,13 @@ if [ "$FORCE" = 0 ] && [ -f "$PREFIX/.stamp" ] && [ "$(cat "$PREFIX/.stamp")" = 
         exit 0
 fi
 
-for tool in cmake make curl shasum tar; do
+for tool in make curl shasum tar; do
         command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
+# The cmake to use: $CMAKE (CMakeLists.txt passes its own), else the
+# installed one, else one downloaded by get-cmake.sh.
+CMAKE=${CMAKE:-$("$TOP/tools/macos/get-cmake.sh")}
+
 xcrun --show-sdk-path >/dev/null 2>&1 || {
         echo "The macOS SDK is missing: install the Xcode command line tools (xcode-select --install)" >&2
         exit 1
@@ -103,11 +107,11 @@ rm -rf "$PREFIX" "$DEPS/build"
 # ---------------------------------------------------------------- SDL3 ---
 echo "==> Building SDL3 $SDL_VERSION"
 unpack "$SDL_ARCHIVE" "SDL3-$SDL_VERSION"
-cmake -S "$DEPS/src/SDL3-$SDL_VERSION" -B "$DEPS/build/sdl3" "${COMMON[@]}" \
+"$CMAKE" -S "$DEPS/src/SDL3-$SDL_VERSION" -B "$DEPS/build/sdl3" "${COMMON[@]}" \
         -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF \
         -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL_DOCS=OFF >/dev/null
-cmake --build "$DEPS/build/sdl3" -j"$JOBS"
-cmake --install "$DEPS/build/sdl3" >/dev/null
+"$CMAKE" --build "$DEPS/build/sdl3" -j"$JOBS"
+"$CMAKE" --install "$DEPS/build/sdl3" >/dev/null
 
 # ----------------------------------------------------------- wxWidgets ---
 # Static, Cocoa, with its own copies of the image and regex libraries; zlib
@@ -115,7 +119,7 @@ cmake --install "$DEPS/build/sdl3" >/dev/null
 # does not use are left out.
 echo "==> Building wxWidgets $WX_VERSION"
 unpack "$WX_ARCHIVE" "wxWidgets-$WX_VERSION"
-cmake -S "$DEPS/src/wxWidgets-$WX_VERSION" -B "$DEPS/build/wx" "${COMMON[@]}" \
+"$CMAKE" -S "$DEPS/src/wxWidgets-$WX_VERSION" -B "$DEPS/build/wx" "${COMMON[@]}" \
         -DwxBUILD_SHARED=OFF -DwxBUILD_MONOLITHIC=OFF \
         -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF -DwxBUILD_DEMOS=OFF \
         -DwxBUILD_BENCHMARKS=OFF -DwxBUILD_INSTALL=ON \
@@ -126,8 +130,8 @@ cmake -S "$DEPS/src/wxWidgets-$WX_VERSION" -B "$DEPS/build/wx" "${COMMON[@]}" \
         -DwxUSE_OPENGL=OFF -DwxUSE_GLCANVAS=OFF -DwxUSE_RIBBON=OFF \
         -DwxUSE_PROPGRID=OFF -DwxUSE_RICHTEXT=OFF -DwxUSE_AUI=OFF \
         -DwxUSE_XRC=OFF -DwxUSE_QA=OFF >/dev/null
-cmake --build "$DEPS/build/wx" -j"$JOBS"
-cmake --install "$DEPS/build/wx" >/dev/null
+"$CMAKE" --build "$DEPS/build/wx" -j"$JOBS"
+"$CMAKE" --install "$DEPS/build/wx" >/dev/null
 
 echo "$STAMP_TEXT" > "$PREFIX/.stamp"
 rm -rf "$DEPS/build" "$DEPS/src"

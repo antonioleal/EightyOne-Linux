@@ -288,7 +288,8 @@ if(EO_BUILD_GUI AND APPLE)
   # SlackBuilds.org), so the app needs nothing installed.  The script does
   # nothing when they are already built.
   set(EO_MACOS_DEPS ${CMAKE_CURRENT_SOURCE_DIR}/deps/macos)
-  execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/macos/build-deps.sh
+  execute_process(COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND}
+                          ${CMAKE_CURRENT_SOURCE_DIR}/tools/macos/build-deps.sh
                   RESULT_VARIABLE EO_DEPS_RESULT)
   if(NOT EO_DEPS_RESULT EQUAL 0)
     message(FATAL_ERROR "Building wxWidgets and SDL3 failed (tools/macos/build-deps.sh)")
@@ -345,23 +346,26 @@ if(EO_BUILD_GUI)
     set(EO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
     configure_file(${PORT}/resources/macos/Info.plist.in ${EO_PLIST} @ONLY)
 
-    # The icon, from the 128-pixel PNG (sips and iconutil come with macOS).
+    # The icon, in every size from the 1024-pixel rendering of
+    # port/resources/macos/EightyOne.svg (sips and iconutil come with macOS).
+    set(EO_ICON_PNG ${PORT}/resources/macos/EightyOne-1024.png)
     set(EO_ICONSET ${CMAKE_CURRENT_BINARY_DIR}/EightyOne.iconset)
     set(EO_ICNS ${CMAKE_CURRENT_BINARY_DIR}/EightyOne.icns)
     set(EO_ICON_COMMANDS)
     foreach(size_name 16:icon_16x16 32:icon_16x16@2x 32:icon_32x32 64:icon_32x32@2x
-                      128:icon_128x128 256:icon_128x128@2x 256:icon_256x256)
+                      128:icon_128x128 256:icon_128x128@2x 256:icon_256x256 512:icon_256x256@2x
+                      512:icon_512x512 1024:icon_512x512@2x)
       string(REPLACE ":" ";" pair ${size_name})
       list(GET pair 0 size)
       list(GET pair 1 name)
-      list(APPEND EO_ICON_COMMANDS COMMAND sips -z ${size} ${size} ${PORT}/resources/zx81.png
+      list(APPEND EO_ICON_COMMANDS COMMAND sips -z ${size} ${size} ${EO_ICON_PNG}
                                    --out ${EO_ICONSET}/${name}.png >/dev/null)
     endforeach()
     add_custom_command(OUTPUT ${EO_ICNS}
       COMMAND ${CMAKE_COMMAND} -E make_directory ${EO_ICONSET}
       ${EO_ICON_COMMANDS}
       COMMAND iconutil -c icns -o ${EO_ICNS} ${EO_ICONSET}
-      DEPENDS ${PORT}/resources/zx81.png
+      DEPENDS ${EO_ICON_PNG}
       COMMENT "Making the app icon")
     target_sources(eightyone PRIVATE ${EO_ICNS})
     set_source_files_properties(${EO_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
@@ -369,17 +373,24 @@ if(EO_BUILD_GUI)
       OUTPUT_NAME EightyOne
       MACOSX_BUNDLE_INFO_PLIST ${EO_PLIST})
 
-    # The data, copied into the app at each build (about 8 MB).  Unpacked
-    # copies of the large example disk images are left out (each user's
-    # copy of Examples gets them from the .tar.xz on first run).
+    # The data (about 8 MB), brought up to date in the app at every build:
+    # rsync copies what changed and, folder by folder, removes what was
+    # deleted.  Unpacked copies of the large example disk images are left
+    # out (each user's copy of Examples gets them from the .tar.xz on first
+    # run).
     set(EO_RESOURCES $<TARGET_BUNDLE_CONTENT_DIR:eightyone>/Resources)
-    add_custom_command(TARGET eightyone POST_BUILD
-      COMMAND rsync -a
-              --exclude divIDETest.hdf --exclude ZXCFTest.hdf --exclude FatTest.vhd
-              ${SRC}/ROMs "${SRC}/ROM Cartridges" ${SRC}/Documentation ${SRC}/NV_Memory
-              ${SRC}/ZXpand_SD_Card ${SRC}/Examples "${SRC}/Release history.txt"
-              ${EO_RESOURCES}/
+    set(EO_DATA_COMMANDS)
+    foreach(dir ROMs "ROM Cartridges" Documentation NV_Memory ZXpand_SD_Card Examples)
+      list(APPEND EO_DATA_COMMANDS COMMAND rsync -a --delete
+           --exclude divIDETest.hdf --exclude ZXCFTest.hdf --exclude FatTest.vhd
+           "${SRC}/${dir}/" "${EO_RESOURCES}/${dir}/")
+    endforeach()
+    add_custom_target(eightyone-data ALL
+      ${EO_DATA_COMMANDS}
+      COMMAND rsync -a "${SRC}/Release history.txt" "${EO_RESOURCES}/"
+      COMMENT "Updating the data in EightyOne.app"
       VERBATIM)
+    add_dependencies(eightyone-data eightyone)
     target_compile_definitions(eightyone PRIVATE EO_DEFAULT_DATADIR="../Resources/")
   else()
     target_compile_definitions(eightyone PRIVATE EO_DEFAULT_DATADIR="${EO_DATADIR_DEFINE}/")

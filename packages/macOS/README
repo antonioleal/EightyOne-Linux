@@ -8,8 +8,8 @@ and Intel Macs, macOS 11 (Big Sur) or later.  It needs nothing installed:
 wxWidgets and SDL3 are linked into it, and the ROMs, examples and
 documentation are inside it (Contents/Resources).
 
-Build (needs the Xcode command line tools, "xcode-select --install", and
-CMake 3.16 or later):
+Build (needs only Xcode or its command line tools, "xcode-select
+--install"; CMake is downloaded too if it is not installed):
 
     packages/macOS/make-dmg.sh
 

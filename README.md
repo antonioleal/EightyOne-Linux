@@ -52,21 +52,38 @@ Windows and the VCL that it uses.
 
 ## Requirements
 
-- macOS 11 (Big Sur) or later, on Apple Silicon or Intel. The app is
-  universal (arm64 + x86_64).
-- To build: the Xcode command line tools (`xcode-select --install`),
-  CMake 3.16 or later and Python 3.
+- **To run:** macOS 11 (Big Sur) or later, on Apple Silicon or Intel. The
+  app is universal (arm64 + x86_64) and needs nothing installed.
+- **To build:** only **Xcode**, from the App Store, or just its command
+  line tools:
 
-Nothing else needs to be installed. The first build downloads **wxWidgets
-3.2.12** and **SDL3 3.4.20** (the versions of SlackBuilds.org), checks their
-SHA-256, and builds them as static universal libraries into `deps/`
-(`tools/macos/build-deps.sh`; about 15 minutes, once). The app is linked
-with them statically.
+  ```sh
+  xcode-select --install
+  ```
+
+  With the full Xcode, start it once (or run
+  `sudo xcodebuild -license accept`) so that its licence is accepted
+  before building. Xcode provides the compiler, `make`, `git`, Python 3
+  and the macOS SDK.
+
+> **Note:** install nothing else. Everything else the build needs is
+> downloaded and set up by the build script itself, into `deps/` in the
+> source tree, checked against SHA-256 digests:
+>
+> - **CMake 4.4.5**, when no CMake 3.16 or later is installed
+>   (`tools/macos/get-cmake.sh`)
+> - **wxWidgets 3.2.12** and **SDL3 3.4.20**, the versions of
+>   SlackBuilds.org, built as static universal libraries and linked into
+>   the app (`tools/macos/build-deps.sh`; about 15 minutes, once)
+>
+> Nothing is installed outside the source tree: no Homebrew, no
+> `/usr/local`, no admin password. `./build.sh -x` removes what was built
+> there and keeps the downloads, so a later build works offline.
 
 ## Building
 
 ```sh
-./build.sh          # configure and compile into build/
+./build.sh          # set up CMake, wxWidgets and SDL3 if needed, compile into build/
 ./build.sh -t       # ... and run the test suite
 open build/EightyOne.app
 ```
@@ -74,7 +91,8 @@ open build/EightyOne.app
 `./build.sh -h` lists the options: clean, debug or release build, jobs, and
 distclean.
 
-By hand:
+By hand, with an installed CMake (or the one `tools/macos/get-cmake.sh`
+prints):
 
 ```sh
 cmake -S . -B build              # also builds wxWidgets and SDL3 if needed
@@ -88,7 +106,7 @@ and the tests, without wxWidgets or SDL3.
 only.
 
 `EightyOne.app` is self-contained: the ROMs, examples and documentation
-are copied into `Contents/Resources` at each build.
+are kept up to date in its `Contents/Resources` at each build.
 
 ## Installing
 
