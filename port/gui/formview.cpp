@@ -171,6 +171,13 @@ void CompactStyle(wxWindow* w)
         if (widget) gtk_style_context_add_class(gtk_widget_get_style_context(widget), "eo-compact");
         w->InvalidateBestSize();
         w->SetSize(wxSize(w->GetSize().x, w->GetBestSize().y));
+#elif defined(__WXOSX__)
+        // Cocoa's small controls are close to the Windows sizes.
+        wxFont font = w->GetFont();
+        w->SetWindowVariant(wxWINDOW_VARIANT_SMALL);
+        w->SetFont(font);       // keep the form's font
+        w->InvalidateBestSize();
+        w->SetSize(wxSize(w->GetSize().x, w->GetBestSize().y));
 #else
         (void)w;
 #endif
@@ -643,7 +650,7 @@ void FormView::OnKeyWindow(wxKeyEvent& event)
         WORD key = (WORD)vk;
         TShiftState shift;
         if (event.ShiftDown()) shift << ssShift;
-        if (event.ControlDown()) shift << ssCtrl;
+        if (event.RawControlDown()) shift << ssCtrl;      // Control, not Command, on a Mac
         if (event.AltDown()) shift << ssAlt;
         handler(form_, key, shift);
 }
@@ -1665,7 +1672,7 @@ void FormView::OnMouseWindow(wxMouseEvent& event)
         if (event.LeftIsDown()) shift << ssLeft;
         if (event.RightIsDown()) shift << ssRight;
         if (event.ShiftDown()) shift << ssShift;
-        if (event.ControlDown()) shift << ssCtrl;
+        if (event.RawControlDown()) shift << ssCtrl;      // Control, not Command, on a Mac
         form_->OnMouseMove(form_, shift, (int)(event.GetX() / scale_), (int)((event.GetY() - top_) / scale_));
         Sync();
 }

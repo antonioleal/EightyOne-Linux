@@ -134,6 +134,12 @@ wxMenu* ModelMenuBar::BuildMenu(TControl* parent)
                 else
                 {
                         id = wxWindow::NewControlId();
+#ifdef __WXOSX__
+                        // macOS moves these to the application menu (with
+                        // Command-Q for Quit).
+                        if (item->Name == "Exit1") id = wxID_EXIT;
+                        else if (item->Name == "AboutEightyOne1") id = wxID_ABOUT;
+#endif
                         idOf_[item] = id;
                         ids_[id] = item;
                 }

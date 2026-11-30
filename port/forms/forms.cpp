@@ -170,9 +170,9 @@ static void AddPortCredit(TAbout* about)
         picture->Stretch = true;
         about->Image2->Visible = false;
         TLabel* credit = new TLabel(about);
-        credit->Name = "LinuxPortCopyright";
+        credit->Name = "PortCopyright";
         credit->Parent = about;
-        credit->Caption = "\xA9 2026 Antonio Leal (Linux Port)";        // Latin-1, like the .dfm captions
+        credit->Caption = "\xA9 2026 Antonio Leal (macOS Port)";        // Latin-1, like the .dfm captions
         credit->Left = about->Label21->Left;
         credit->Top = about->Label21->Top + 14;
         credit->Width = about->Label21->Width;

@@ -230,9 +230,9 @@ DWORD GetLastError(void);
 int MessageBox(HWND hwnd, LPCSTR text, LPCSTR caption, UINT type);
 
 /* ShellExecute: opens a folder or file with the desktop's default handler
-   (xdg-open, not waited for): 'parameters' (a file, relative to
+   (open on macOS, xdg-open elsewhere; not waited for): 'parameters' (a file, relative to
    'directory') when given, else 'file'.  The program named in 'file' and
-   'operation' are ignored.  Returns > 32 when xdg-open was started. */
+   'operation' are ignored.  Returns > 32 when it was started. */
 #define SW_HIDE 0
 #define SW_NORMAL 1
 #define SW_SHOW 5
@@ -261,7 +261,8 @@ BOOL WriteFile(HANDLE h, const void* buf, DWORD len, DWORD* done, LPOVERLAPPED o
    INVALID_SET_FILE_POINTER. */
 DWORD SetFilePointer(HANDLE h, LONG dist, LONG* distHigh, DWORD method);
 BOOL CloseHandle(HANDLE h);
-/* The running program's path (/proc/self/exe); returns its length. */
+/* The running program's path (/proc/self/exe, or _NSGetExecutablePath on
+   macOS); returns its length (0 on failure). */
 DWORD GetModuleFileName(HMODULE h, char* buf, DWORD size);
 
 /* Borland C functions (vcl_compat.cpp). */

@@ -3,7 +3,9 @@
  * A crash writes <config>/crash.log: the signal and faulting address, a
  * backtrace (function names thanks to -rdynamic; turn addresses into source
  * lines with "addr2line -f -C -e build/eightyone ADDRESS", run in build/)
- * and /proc/self/maps for addresses in shared libraries.  The handler only
+ * and /proc/self/maps for addresses in shared libraries (macOS: the
+ * program's load address, for "atos -o EightyOne.app/Contents/MacOS/EightyOne
+ * -l LOADADDRESS ADDRESS").  The handler only
  * uses async-signal-safe calls (backtrace() is primed at installation so it
  * does not load libgcc inside the handler), runs on its own stack so a
  * stack overflow is reported too, and then re-raises the signal so the
@@ -19,15 +21,23 @@
 #include <execinfo.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 namespace {
 
 char logPath[4096];             // <config>/crash.log, set up front (no allocation in the handler)
 char altStack[64 * 1024];       // the handler's own stack (a stack overflow can still be reported)
+#ifdef __APPLE__
+char loadAddress[32];           // the program's load address in hex, set up front
+#endif
 
 // Writes 's' to 'fd' with write(2), which is safe in a signal handler.
 void put(int fd, const char* s)
@@ -89,9 +99,16 @@ void Report(int fd, int sig, siginfo_t* info)
         if (fd >= 0) backtrace_symbols_fd(frames, n, fd);
 }
 
-// The executable mappings of /proc/self/maps (where the code is).
+// The executable mappings of /proc/self/maps (where the code is); on
+// macOS, where the program was loaded.
 void CopyCodeMappings(int to)
 {
+#ifdef __APPLE__
+        put(to, "Program loaded at 0x");
+        put(to, loadAddress);
+        put(to, "\n");
+        return;
+#endif
         int from = open("/proc/self/maps", O_RDONLY);
         if (from < 0 || to < 0) return;
         char buf[4096], line[1024];
@@ -139,6 +156,10 @@ void InstallCrashHandler(const std::string& configDir)
 {
         std::string path = configDir + "/crash.log";
         strncpy(logPath, path.c_str(), sizeof(logPath) - 1);
+#ifdef __APPLE__
+        snprintf(loadAddress, sizeof(loadAddress), "%lx",
+                 (unsigned long)(uintptr_t)_dyld_get_image_header(0));
+#endif
 
         // Load the unwinder now, not inside the handler.
         void* frame[1];

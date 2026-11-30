@@ -18,10 +18,17 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#ifdef __linux__
 #include <linux/serial.h>
+#endif
 #include <sys/socket.h>
 #include <termios.h>
 #include <unistd.h>
+#ifdef MSG_NOSIGNAL
+#define EO_MSG_NOSIGNAL MSG_NOSIGNAL
+#else
+#define EO_MSG_NOSIGNAL 0
+#endif
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -205,6 +212,7 @@ void TComPort::Poll(TObject*)
                 if ((changed & TIOCM_DSR) && OnDSRChange) OnDSRChange(this, (lines & TIOCM_DSR) != 0);
         }
         // Line errors and breaks (the driver's counters)
+#ifdef TIOCGICOUNT
         struct serial_icounter_struct counts;
         if (ioctl(fd_, TIOCGICOUNT, &counts) == 0)
         {
@@ -222,6 +230,7 @@ void TComPort::Poll(TObject*)
                 lastParity_ = counts.parity;
                 lastBreaks_ = counts.brk;
         }
+#endif
         int waiting = 0;
         if (ioctl(fd_, FIONREAD, &waiting) == 0 && waiting > reported_)
         {
@@ -239,9 +248,24 @@ void TComPort::Poll(TObject*)
 
 // Serial ports that exist: USB adapters and modems always; built-in
 // 16550-style ports (ttyS*) only when the kernel found a UART there.
+// macOS: the call-out devices (cu.*, which do not wait for a carrier),
+// without the system's Bluetooth and debug ones.
 void EO_EnumerateSerialPorts(TStrings* list)
 {
         std::vector<std::string> devices;
+#ifdef __APPLE__
+        if (DIR* d = opendir("/dev"))
+        {
+                while (dirent* e = readdir(d))
+                {
+                        std::string name = e->d_name;
+                        if (name.compare(0, 3, "cu.") != 0) continue;
+                        if (name == "cu.Bluetooth-Incoming-Port" || name == "cu.debug-console") continue;
+                        devices.push_back(name);
+                }
+                closedir(d);
+        }
+#else
         if (DIR* d = opendir("/sys/class/tty"))
         {
                 while (dirent* e = readdir(d))
@@ -261,6 +285,7 @@ void EO_EnumerateSerialPorts(TStrings* list)
                 }
                 closedir(d);
         }
+#endif
         std::sort(devices.begin(), devices.end());
         int n = 1;
         for (const std::string& dev : devices)
@@ -297,7 +322,11 @@ void TClientSocket::Open()
                 socket_.Fail(eeLookup, EHOSTUNREACH);
                 return;
         }
-        int fd = socket(res->ai_family, res->ai_socktype | SOCK_NONBLOCK, res->ai_protocol);
+        int fd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+        if (fd >= 0) fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+#ifdef SO_NOSIGPIPE
+        if (fd >= 0) { int one = 1; setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one); }
+#endif
         if (fd < 0)
         {
                 freeaddrinfo(res);
@@ -372,7 +401,7 @@ int TCustomWinSocket::ReceiveBuf(void* buffer, int count)
 int TCustomWinSocket::SendBuf(const void* buffer, int count)
 {
         if (!Ready() || count <= 0) return 0;
-        ssize_t n = send(fd_, buffer, count, MSG_NOSIGNAL);
+        ssize_t n = send(fd_, buffer, count, EO_MSG_NOSIGNAL);
         if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
         {
                 Fail(eeSend, errno);

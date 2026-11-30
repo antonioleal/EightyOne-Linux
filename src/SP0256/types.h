@@ -43,6 +43,10 @@ typedef unsigned long ulong;
 
 #include <cstdint>
 
+#elif defined(__STDC_VERSION__) || defined(__APPLE__)
+
+#include <stdint.h>
+
 #else
 
 typedef uchar uint8_t;

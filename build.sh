@@ -1,35 +1,37 @@
 #!/bin/bash
 #
-# build.sh - configure and compile the EightyOne Linux port.
+# build.sh - configure and compile EightyOne-macOS.
 #
 # Usage: ./build.sh [options]
 #
 #   -c, --clean     remove the build directory first (full rebuild)
 #   -x, --distclean remove everything generated (build directory, caches,
-#                   unpacked example disk images) and stop: leaves only what
-#                   is needed to build from source
+#                   unpacked example disk images, the wxWidgets and SDL3
+#                   builds in deps/ but not their downloads) and stop: leaves
+#                   only what is needed to build from source
 #   -d, --debug     Debug build (default: RelWithDebInfo)
 #   -r, --release   Release build
 #   -t, --test      run the test suite after building
 #   -j N            parallel jobs (default: number of CPUs)
 #   -h, --help      show this help
 #
-# Output goes to ./build: eightyone (the emulator), eightyone-headless and
-# eo-core-tests.
+# Output goes to ./build: EightyOne.app (the emulator), eightyone-headless
+# and eo-core-tests.  The first build also builds wxWidgets and SDL3 into
+# ./deps (tools/macos/build-deps.sh; once, ~15 minutes).
 
 set -euo pipefail
 
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$0")"
 
 BUILD_DIR=build
 BUILD_TYPE=RelWithDebInfo
-JOBS=$(nproc 2>/dev/null || echo 2)
+JOBS=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
 CLEAN=0
 DISTCLEAN=0
 TEST=0
 
 usage() {
-        sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -57,7 +59,8 @@ if [ "$DISTCLEAN" = 1 ]; then
                 rm -rf -- "$path"
                 removed=1
         done < <(find . -path ./.git -prune -o \( \
-                        \( -path "./$BUILD_DIR" -o -path ./.cache -o -name __pycache__ \) -prune -print0 \) -o \
+                        \( -path "./$BUILD_DIR" -o -path ./.cache -o -name __pycache__ -o \
+                           -path ./deps/macos -o -path ./deps/src -o -path ./deps/build \) -prune -print0 \) -o \
                         \( -type f \( -name '*.o' -o -name '*.ppm' \) -print0 \))
         # Example disk images unpacked from <image>.tar.xz by older builds
         while IFS= read -r -d '' archive; do
@@ -79,7 +82,7 @@ if [ "$DISTCLEAN" = 1 ]; then
         exit 0
 fi
 
-for tool in cmake make g++; do
+for tool in cmake make c++; do
         command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
 
@@ -103,6 +106,11 @@ if [ -f "$BUILD_DIR/CMakeCache.txt" ] &&
         rm -f "$BUILD_DIR/CMakeCache.txt"
 fi
 
+# wxWidgets and SDL3 (the configure step would build them too, silently).
+if [ "$(uname)" = Darwin ]; then
+        tools/macos/build-deps.sh -j"$JOBS"
+fi
+
 echo "==> Configuring ($BUILD_TYPE)"
 cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" >/dev/null
 
@@ -114,8 +122,8 @@ if [ "$TEST" = 1 ]; then
         (cd "$BUILD_DIR" && ctest --output-on-failure)
 fi
 
-if [ -x "$BUILD_DIR/eightyone" ]; then
-        echo "==> Done: run $BUILD_DIR/eightyone"
+if [ -d "$BUILD_DIR/EightyOne.app" ]; then
+        echo "==> Done: open $BUILD_DIR/EightyOne.app"
 else
         echo "==> Done: $BUILD_DIR/eightyone-headless (GUI not built)"
 fi

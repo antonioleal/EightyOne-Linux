@@ -13,6 +13,17 @@
 #include "keymap.h"
 #include "vkcodes.h"
 
+#ifdef __WXOSX__
+// macOS virtual key codes (Carbon's kVK_...) for telling left and right
+// modifiers apart (wxOSX reports them as the raw key code).  On a Mac,
+// wx calls the Command key WXK_CONTROL and the Control key
+// WXK_RAW_CONTROL: Control is the emulator's Ctrl, Option its Alt, and
+// Command is left to the menu shortcuts.
+enum
+{
+        MAC_Shift_R = 0x3c, MAC_Control_R = 0x3e, MAC_Option_R = 0x3d
+};
+#else
 // X11 keysyms for telling left and right modifiers apart (wxGTK reports
 // the keysym as the raw key code).
 enum
@@ -22,6 +33,7 @@ enum
         XK_Alt_L = 0xffe9, XK_Alt_R = 0xffea,
         XK_ISO_Level3_Shift = 0xfe03                    // AltGr
 };
+#endif
 
 // A punctuation character -> the VK code of its key on a US keyboard
 // (shifted symbols -> their unshifted key); 0 if unknown.
@@ -66,9 +78,16 @@ int WxKeyToVK(const wxKeyEvent& event)
 
         switch (code)
         {
+#ifdef __WXOSX__
+        case WXK_SHIFT:   return raw == MAC_Shift_R ? VK_RSHIFT : VK_LSHIFT;
+        case WXK_RAW_CONTROL: return raw == MAC_Control_R ? VK_RCONTROL : VK_LCONTROL;
+        case WXK_ALT:     return raw == MAC_Option_R ? VK_RMENU : VK_LMENU;
+        case WXK_CONTROL: return 0;             // Command: the menus'
+#else
         case WXK_SHIFT:   return raw == XK_Shift_R ? VK_RSHIFT : VK_LSHIFT;
         case WXK_CONTROL: return raw == XK_Control_R ? VK_RCONTROL : VK_LCONTROL;
         case WXK_ALT:     return (raw == XK_Alt_R || raw == XK_ISO_Level3_Shift) ? VK_RMENU : VK_LMENU;
+#endif
         case WXK_SPACE:   return VK_SPACE;
         case WXK_RETURN:
         case WXK_NUMPAD_ENTER: return VK_RETURN;

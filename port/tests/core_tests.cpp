@@ -866,7 +866,7 @@ static void testClientSocket()
         addr.sin_family = AF_INET;
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         socklen_t len = sizeof(addr);
-        bool listening = bind(server, (sockaddr*)&addr, sizeof(addr)) == 0 && listen(server, 1) == 0 &&
+        bool listening = ::bind(server, (sockaddr*)&addr, sizeof(addr)) == 0 && listen(server, 1) == 0 &&
                          getsockname(server, (sockaddr*)&addr, &len) == 0;
         CHECK(listening, "local test server");
         if (!listening) { close(server); return; }
