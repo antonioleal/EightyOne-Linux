@@ -1,4 +1,4 @@
-# EightyOne-macOS – EightyOne 1.41 for macOS (from EightyOne-Linux)
+# EightyOne-macOS
 
 Stack: **CMake + Clang, wxWidgets 3.2.12 (Cocoa, GUI), SDL3 3.4.20 (sound
 and game controllers)**, both built by the project and linked statically
