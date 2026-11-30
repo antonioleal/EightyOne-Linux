@@ -165,7 +165,9 @@ selected block is past the last one, instead of running off the block table),
 re-initialisation), `tzx/tzxsave.cpp` (saving a `.p` from a deck without a
 program read past the block table), `HW_.cpp` (computed the RAM size with the
 *previous* machine's base RAM when switching machine type; `vector` iterators
-used as pointers), `HW_.cpp`/`kb_.cpp`/`About_.cpp`/`Artifacts_.cpp`/`Speed_.cpp`/`zx97Config.cpp`/
+used as pointers; the ZXpand "SD Card..." button turned the path's '/'
+into '\', and had no SD card root before the ZXpand was applied: it now
+opens the user's `ZXpand_SD_Card` folder), `HW_.cpp`/`kb_.cpp`/`About_.cpp`/`Artifacts_.cpp`/`Speed_.cpp`/`zx97Config.cpp`/
 `tzx/tzxEdit*.cpp`/`Interface1.cpp`/`Plus3Drives.cpp`/`MakeHDF.cpp`/
 `zxprinter/zxprinter.cpp`/`memoryWindow.cpp`/`SoundOP.cpp`/`SplashScreen.cpp`/BasicLister forms (one guarded line creating the controls; `About_.cpp` also guards its Win32
 version-resource code), the Z80 core including `configuration.h` instead of a stray
