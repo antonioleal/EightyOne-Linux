@@ -149,6 +149,20 @@ TForm1* Form1;
 
 /* ===================================================================== */
 
+// The hardware dialog's ZXpand "i": upstream's 15x15 bitmap is blurred when
+// the dialog is scaled to the toolkit's font, so it is replaced by the
+// port's 64x64 picture (port/resources/info.png), scaled down to the same
+// size.
+extern const unsigned char info_png[];      // port/resources/info.png
+extern const unsigned int info_png_size;
+
+static void SharpenZXpandInfo(THW* hw)
+{
+        TImage* info = hw->ZXpandEmulationInfo;
+        info->Picture->Bitmap->SetData(info_png, info_png_size);
+        info->Stretch = true;
+}
+
 // The Linux port's line in the About box, under upstream's last copyright
 // line (Label21, "(c) 2011-2025 Charlie Robson and Paul Farrow").
 extern const unsigned char zx81_png[];      // port/resources/zx81.png
@@ -409,6 +423,7 @@ void CreateForms()
         FormCreated(ZXPrinter);
         CreateForm(HW);
         FormCreated(HW);
+        SharpenZXpandInfo(HW);
 
         // Linux port: the forms are created in a few milliseconds, so the
         // splash stays up a moment longer over the running emulator; the

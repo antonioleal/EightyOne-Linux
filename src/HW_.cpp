@@ -4376,9 +4376,23 @@ void THW::AddRomCartridgeFile(TComboBox* romCartridgeFileBox, RomCartridgeEntry*
 
 void __fastcall THW::ZXpandEmulationInfoClick(TObject *Sender)
 {
+#ifdef EO_LINUX_PORT
+        // There is no "ZXpand readme.txt" in the release: open the ZXpand
+        // manual, as Help > Documentation does (its .web file holds the URL).
+        AnsiString web = AnsiString(emulator.cwd) + "Documentation/Storage (Removable)/ZXpand+ (Charlie Robson).web";
+        char url[1024] = "";
+        if (FILE* f = fopen(web.c_str(), "r"))
+        {
+                if (!fgets(url, sizeof(url), f)) url[0] = '\0';
+                fclose(f);
+        }
+        url[strcspn(url, "\r\n")] = '\0';
+        if (url[0]) ShellExecute(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);
+#else
         AnsiString path = emulator.cwd;
 
         ShellExecute(NULL, "open", "Notepad.exe", "ZXpand readme.txt", path.c_str(), SW_SHOWNORMAL);
+#endif
 }
 //---------------------------------------------------------------------------
 

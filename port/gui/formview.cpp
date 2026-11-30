@@ -850,6 +850,11 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
                 }
                 wxStaticBitmap* sbmp = new wxStaticBitmap(parent, wxID_ANY, wxBitmap(image), pos);
                 imageSizes_[c] = wxSize(image.GetWidth(), image.GetHeight());
+                if (c->OnClick)         // e.g. the ZXpand "i" in the hardware dialog
+                {
+                        sbmp->SetCursor(wxCursor(wxCURSOR_HAND));
+                        sbmp->Bind(wxEVT_LEFT_UP, [this, c](wxMouseEvent&) { c->Click(); AfterUserAction(); });
+                }
                 if (c->OnDblClick)
                         sbmp->Bind(wxEVT_LEFT_DCLICK, [this, c](wxMouseEvent&) { c->DblClick(); AfterUserAction(); });
                 return sbmp;

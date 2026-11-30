@@ -167,7 +167,9 @@ program read past the block table), `HW_.cpp` (computed the RAM size with the
 *previous* machine's base RAM when switching machine type; `vector` iterators
 used as pointers; the ZXpand "SD Card..." button turned the path's '/'
 into '\', and had no SD card root before the ZXpand was applied: it now
-opens the user's `ZXpand_SD_Card` folder), `HW_.cpp`/`kb_.cpp`/`About_.cpp`/`Artifacts_.cpp`/`Speed_.cpp`/`zx97Config.cpp`/
+opens the user's `ZXpand_SD_Card` folder; the ZXpand "i" opened a
+`ZXpand readme.txt` that is not in the release: it now opens the ZXpand
+manual), `HW_.cpp`/`kb_.cpp`/`About_.cpp`/`Artifacts_.cpp`/`Speed_.cpp`/`zx97Config.cpp`/
 `tzx/tzxEdit*.cpp`/`Interface1.cpp`/`Plus3Drives.cpp`/`MakeHDF.cpp`/
 `zxprinter/zxprinter.cpp`/`memoryWindow.cpp`/`SoundOP.cpp`/`SplashScreen.cpp`/BasicLister forms (one guarded line creating the controls; `About_.cpp` also guards its Win32
 version-resource code), the Z80 core including `configuration.h` instead of a stray
@@ -792,6 +794,19 @@ its file name when cancelled, which the port's AnsiString makes "0"
 only because a chosen file always ends in .hdf/.vhd.  Guarded lines make
 it return an empty name and the callers test IsEmpty().  Test: cancelling
 the dialog, or the "create it?" question, attaches nothing.
+
+## The ZXpand "i"
+
+The hardware dialog's "i" next to the ZXpand box was upstream's 15x15
+bitmap, blurred when the dialog is scaled to the toolkit's font.
+`SharpenZXpandInfo` (port/forms/forms.cpp) replaces it with the port's
+64x64 picture (`port/resources/info.png`, compiled in), stretched to the
+control.  A click opens the ZXpand online manual, the URL of
+`Documentation/Storage (Removable)/ZXpand+ (Charlie Robson).web` (guarded
+lines in HW_.cpp).  FormView now passes a single click on a picture to
+its OnClick, with a hand cursor, as the VCL does; besides the "i", the 128
+keypad's picture has one (it toggles the keyboard map's size, as on
+Windows).  Test: the picture is replaced and the manual's URL is there.
 
 ## Next steps
 

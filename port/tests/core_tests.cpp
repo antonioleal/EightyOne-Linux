@@ -388,6 +388,22 @@ static void testHardwareSettings(const std::string& config)
         CHECK(emulator.machine == MACHINEZX81 && zx81.RAMTOP == 0x43FF, "setting restored from EightyOne.ini");
         frames(250);
         CHECK(memory[0x4004] == 0x00 && memory[0x4005] == 0x44, "restarted machine has 1K");
+
+        // The ZXpand "i": the port's sharp picture, fitted to the control,
+        // and a click opens the ZXpand manual (the URL its .web file holds;
+        // not clicked here, which would start a browser).
+        TImage* info = HW->ZXpandEmulationInfo;
+        const std::vector<unsigned char>& png = info->Picture->Bitmap->Data;
+        CHECK(png.size() > 8 && png[1] == 'P' && png[2] == 'N' && png[3] == 'G' && info->Stretch,
+              "ZXpand info icon: the port's picture, stretched");
+        char url[256] = "";
+        std::string web = std::string(emulator.cwd) + "Documentation/Storage (Removable)/ZXpand+ (Charlie Robson).web";
+        if (FILE* f = fopen(web.c_str(), "r"))
+        {
+                if (!fgets(url, sizeof(url), f)) url[0] = '\0';
+                fclose(f);
+        }
+        CHECK(strncmp(url, "https://", 8) == 0 && info->OnClick, "... its click has the ZXpand manual to open");
 }
 
 // Spectrum key clicks are heard; the ZX81 only with Beeper Sound on.

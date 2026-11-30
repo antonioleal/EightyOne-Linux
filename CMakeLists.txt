@@ -231,6 +231,7 @@ function(eo_resource file name)
 endfunction()
 
 eo_resource(zx81.png zx81_png)          # the program's icon and the About box's picture
+eo_resource(info.png info_png)          # the hardware dialog's ZXpand "i"
 
 add_library(eo_core STATIC ${CORE_SOURCES} ${PORT_SOURCES} ${FORM_SOURCES} ${RESOURCE_SOURCES})
 # Internal include path (compatibility headers, facades, upstream sources)
