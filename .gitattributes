@@ -1,0 +1,6 @@
+# Text files are stored and checked out with LF line endings
+# (upstream's Windows files were CRLF); binary files are left alone.
+* text=auto eol=lf
+
+# GitHub language statistics
+* linguist-vendored
