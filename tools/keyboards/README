@@ -13,7 +13,8 @@ keyboard, which the program draws sharp at any size:
 NAME is the picture's name in src/Keyboard_.dfm: zx81kb, ts1000kb,
 spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
 
-Done so far: zx81kb (ZX81) and zx81zxpandkb (ZX81 with a ZXpand), both
+Done so far: zx81kb (ZX81), zx81zxpandkb (ZX81 with a ZXpand), ts1000kb
+(Timex Sinclair 1000) and ts1000zxpandkb (TS1000 with a ZXpand), all
 from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500), from ts1500kb.jpg
 and the photo actual-TS1500.png; acekb (Jupiter Ace), from the photo
 Jupiter_ACE.png.
@@ -64,6 +65,9 @@ light case), style= in LAYOUTS.  For the membrane:
   sideways.
 - Colours: upstream's black, white and red (more readable than a scan's
   greys); --scan-colours takes the scan's own instead.
+- The white words and the red legends are cut from the scan sharpened
+  (sharpen=: an unsharp mask of that radius) and traced with sharper
+  corners (corners=: potrace's alphamax), for crisper edges.
 - Legends come from the scan as printed.  Where the scanned keyboard
   differs from the emulated machine, LAYOUTS ('relabel') replaces a key's
   legend with other words set from letters printed elsewhere on the same
@@ -76,7 +80,9 @@ light case), style= in LAYOUTS.  For the membrane:
   LLIST, scaled), CAT/COPY above Z (its Z from the Z key, its / from V's).
   Letters taken from bolder or lighter print are thinned or thickened to
   the weight of the legend they stand beside.  --list-words shows the
-  membrane's words with the numbers 'glyphs' uses.
+  membrane's words with the numbers 'glyphs' uses.  The TS1000 has the
+  scanned membrane's DELETE and ENTER: ts1000kb is the scan with no
+  relabels, ts1000zxpandkb with only the ZXpand's.
 
 For tiles: the tiles and the keycaps in them are drawn clean where the
 scan's are; three layers are traced, each tile and keycap cut at its own

@@ -68,6 +68,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 # match the print without a font.
 ZX81 = dict(
     scan="zx81kb.png", keys=40,
+    sharpen=2, corners=0.8,             # crisper white words and red legends
     graphic_keys=set(range(0, 8)) | set(range(10, 16)) | set(range(20, 26)),
     # The scan is of a later ZX81 membrane (DELETE, ENTER); the ZX81 has
     # RUBOUT and NEW LINE.
@@ -91,34 +92,37 @@ ZX81 = dict(
             "X": ("word", 47, 1),                                       # EXP
             "Z": ("key", 31),                                           # the Z key (no Z in the words)
             "/": ("red", 34)})                                          # the V key's
+# The ZXpand's legends on a ZX81-family keyboard (upstream's pictures):
+# S ZXPAND over LPRINT, G CONFIG over LLIST, CAT/COPY above Z.
+ZXPAND = [
+    dict(at=("key", 21, "red"), like=("key", 21, "red"), place="top", align="right", gap=0.25,
+         lines=[dict(text="ZXPAND"), dict(old=True, size=0.6)]),
+    dict(at=("key", 24, "red"), like=("key", 24, "red"), place="top", align="right", gap=0.25,
+         lines=[dict(text="CONFIG"), dict(old=True, size=0.6)]),
+    dict(at=("word", 30, "words"), like=("word", 30, "words"), place="top", align=("over", 31),
+         lines=[dict(text="CAT/COPY")])]
+
 LAYOUTS = {
     "zx81kb": ZX81,
+    "zx81zxpandkb": dict(ZX81, relabel=ZX81["relabel"] + ZXPAND),
+    # The Timex Sinclair 1000: the ZX81's keyboard with DELETE and ENTER,
+    # as the scanned (later) membrane has them: no RUBOUT / NEW LINE relabels.
+    "ts1000kb": dict(ZX81, relabel=[]),
+    "ts1000zxpandkb": dict(ZX81, relabel=ZXPAND),
     # The Timex Sinclair 1500: dark keycaps with white legends in light
     # tiles, their words above and below, on a grey plate (style "tiles").
+    # The layout (tiles, keycaps) comes from a flat scan; the keycaps'
+    # characters and legends from a sharper photo ('legends'), each key's
+    # placed on our keycap at one scale, so they keep their proportions;
+    # its black print traces wobbly at this size: upstream's pixel font.
+    "ts1500kb": dict(scan="ts1500kb.jpg", style="tiles", keys=40, graphic_keys=ZX81["graphic_keys"],
+                     legends="actual-TS1500.png", legends_tile_level=190, pixel_black=True),
     # The Jupiter Ace: dark keycaps straight on a light case, white legends,
-    # black labels under the top row (style "keys"), from a photo.
-    # (a sharp, evenly lit photo of the keyboard; the case's bluish white and
-    # the white label sticker under the top row as the photo shows them)
+    # black labels under the top row (style "keys"), from a sharp, evenly lit
+    # photo of the keyboard, as much as possible as it shows it.
     "acekb": dict(scan="Jupiter_ACE.png", style="keys", keys=40, graphic_keys=set(range(0, 7)),
                   corners=0.8, case_from_scan=True, sticker=True, full_frame=True, photo_look=True,
                   level=True),
-    # The layout (tiles, keycaps) comes from a flat scan; the keycaps'
-    # characters and legends from a sharper photo ('legends'), each key's
-    # placed on our keycap at one scale, so they keep their proportions.
-    "ts1500kb": dict(scan="ts1500kb.jpg", style="tiles", keys=40, graphic_keys=ZX81["graphic_keys"],
-                     legends="actual-TS1500.png", legends_tile_level=190,
-                     # its black print traces wobbly at this size: upstream's
-                     # pixel font instead
-                     pixel_black=True),
-    # The ZX81 with a ZXpand: its keys' new legends (upstream's picture):
-    # S ZXPAND over LPRINT, G CONFIG over LLIST, CAT/COPY above Z.
-    "zx81zxpandkb": dict(ZX81, relabel=ZX81["relabel"] + [
-        dict(at=("key", 21, "red"), like=("key", 21, "red"), place="top", align="right", gap=0.25,
-             lines=[dict(text="ZXPAND"), dict(old=True, size=0.6)]),
-        dict(at=("key", 24, "red"), like=("key", 24, "red"), place="top", align="right", gap=0.25,
-             lines=[dict(text="CONFIG"), dict(old=True, size=0.6)]),
-        dict(at=("word", 30, "words"), like=("word", 30, "words"), place="top", align=("over", 31),
-             lines=[dict(text="CAT/COPY")])]),
 }
 
 UPSTREAM_COLOURS = ("#000000", "#fcfcfc", "#000000", "#fc0000", "#fcfcfc")  # membrane, keys, ink, red, words
@@ -267,16 +271,19 @@ def glyph(spec, src, keys, wordboxes, origin):
         region = word_region(wordboxes[spec[1]], origin)
         box = src["words"][region]
         letters = []                            # x ranges of the letters, left to right
+        ytop, ybottom = box.shape[0], 0         # the letters' height (not specks')
         for c in sorted(components(box), key=lambda c: c["x0"]):
             if c["n"] < 4 * Z * Z:
                 continue
+            ytop, ybottom = min(ytop, c["y0"]), max(ybottom, c["y1"])
             if letters and c["x0"] <= letters[-1][1]:
                 letters[-1][1] = max(letters[-1][1], c["x1"])
             else:
                 letters.append([c["x0"], c["x1"]])
         lx0, lx1 = letters[spec[2]]
-        m = box[:, lx0:lx1 + 1]
-        ink = bbox(box)                         # the word's letters
+        m = box[:, lx0:lx1 + 1].copy()
+        m[:ytop], m[ybottom + 1:] = False, False
+        ink = (0, ytop, 0, ybottom)             # the word's letters
     else:                                       # a key's big character or red legend
         m = src["black" if spec[0] == "key" else "red"][key_region(keys[spec[1]], origin)]
         ink = bbox(m)
@@ -363,6 +370,12 @@ def background(vw, vh, pad, colour):
     """The picture's background: a little larger than the picture, as
     wxWidgets' SVG drawing can fall a pixel short of the box it fills."""
     return f'<rect x="-4" y="{-pad - 4:.1f}" width="{vw + 8}" height="{vh + 8:.1f}" fill="{colour}"/>'
+
+
+def unsharp(a, radius):
+    """Array 'a' (0-255) sharpened with an unsharp mask of 'radius'."""
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    return np.asarray(img.filter(ImageFilter.UnsharpMask(radius=radius, percent=160, threshold=0))).astype(float)
 
 
 def hexcolour(pixels):
@@ -520,8 +533,14 @@ def trace(name, scan_colours=False):
     for (gx0, gy0, gx1, gy1), _ in blocks:
         no_block[gy0 - 3:gy1 + 3, gx0 - 3:gx1 + 3] = False
     L, R = up(lum[crop]), up(redness[crop])
-    words = L > upmask(word_cut[crop])
-    red_ink = R > upmask(red_cut[crop])
+    # 'sharpen': the membrane's words and the red legends cut from the scan
+    # sharpened (an unsharp mask of that radius), for crisper edges
+    Lw, Rw = L, R
+    if layout.get("sharpen"):
+        Lw = up(unsharp(lum, layout["sharpen"])[crop])
+        Rw = up(unsharp(redness + 128, layout["sharpen"])[crop] - 128)
+    words = Lw > upmask(word_cut[crop])
+    red_ink = Rw > upmask(red_cut[crop])
     black_ink = (L < 104) & (R < 30) & upmask((interior & no_block)[crop])
     masks = {"red": red_ink, "black": black_ink, "words": words}
     src = {k: m.copy() for k, m in masks.items()}   # letters and sizes come from the scan as printed
@@ -539,8 +558,9 @@ def trace(name, scan_colours=False):
         x = (k["x0"] + k["x1"] + 1) / 2 - kw / 2 - cx0
         y = (k["y0"] + k["y1"] + 1) / 2 - kh / 2 - cy0
         out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{kw}" height="{kh}" rx="11" fill="{c_key}"/>')
-    out.append(potrace(words, c_words))
-    out.append(potrace(red_ink, c_red))
+    corners = layout.get("corners", 1.1)         # sharper corners for the words and red legends
+    out.append(potrace(words, c_words, corners=corners))
+    out.append(potrace(red_ink, c_red, corners=corners))
     out.append(potrace(black_ink, c_ink))
     for (gx0, gy0, gx1, gy1), g in blocks:
         # one path per block: separate rectangles would show seams

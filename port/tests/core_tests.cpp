@@ -618,6 +618,13 @@ static void testKeyboardMap()
         const std::vector<unsigned char>& zxpand = Keyboard->zx81zxpandkb->Picture->Bitmap->Data;
         CHECK(zxpand.size() > 1000 && std::string(zxpand.begin(), zxpand.begin() + 4) == "<svg",
               "ZX81 with ZXpand keyboard: the SVG (same scan, ZXpand legends)");
+        for (TImage* ts1000 : { Keyboard->ts1000kb, Keyboard->ts1000zxpandkb })
+        {
+                const std::vector<unsigned char>& d = ts1000->Picture->Bitmap->Data;
+                CHECK(d.size() > 1000 && std::string(d.begin(), d.begin() + 4) == "<svg",
+                      ts1000 == Keyboard->ts1000kb ? "TS1000 keyboard: the SVG (the ZX81 scan, DELETE / ENTER)"
+                                                   : "TS1000 with ZXpand keyboard: the SVG");
+        }
         const std::vector<unsigned char>& ts1500 = Keyboard->ts1500kb->Picture->Bitmap->Data;
         CHECK(ts1500.size() > 1000 && std::string(ts1500.begin(), ts1500.begin() + 4) == "<svg",
               "TS1500 keyboard: the SVG traced from a scan");

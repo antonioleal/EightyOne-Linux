@@ -254,7 +254,9 @@ shape it is stretched to (see `tools/keyboards/README`).  The ZX81 scan
 is of a later membrane (DELETE, ENTER): those two legends are replaced
 by RUBOUT and NEW LINE set from letters printed elsewhere on the scan.
 The same scan makes the ZX81 with ZXpand's picture (`zx81zxpandkb`),
-whose S, G and Z carry the ZXpand's legends (ZXPAND, CONFIG, CAT/COPY).
+whose S, G and Z carry the ZXpand's legends (ZXPAND, CONFIG, CAT/COPY),
+and the TS1000's (`ts1000kb`, `ts1000zxpandkb`): the TS1000 has the
+scanned membrane's DELETE and ENTER.
 The TS1500 (`ts1500kb`) is of another style: keycaps in tiles on a
 plate, its words on the tiles, white characters and dark legends on the
 keycaps (`style="tiles"`); its layout and dark print come from a scan,
@@ -272,8 +274,8 @@ each keyboard and keypad picture of that name the SVG instead of its
 bitmap, and FormView draws it with wxWidgets' SVG support
 (`wxBitmapBundle::FromSVG`) at the size it is shown, again when that
 changes: sharp at any scale.  Pictures without one keep upstream's bitmap
-with Scale2x; the .dfm is unchanged.  Test: the ZX81 pictures (with and
-without ZXpand), the TS1500's and the Jupiter Ace's are the SVGs (and
+with Scale2x; the .dfm is unchanged.  Test: the ZX81 and TS1000 pictures
+(with and without ZXpand), the TS1500's and the Jupiter Ace's are the SVGs (and
 the Ace's is the one shown for the Ace), the Spectrum 48K's upstream's
 bitmap.
 
