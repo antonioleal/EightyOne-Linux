@@ -15,9 +15,11 @@ spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
 
 Done so far: zx81kb (ZX81), zx81zxpandkb (ZX81 with a ZXpand), ts1000kb
 (Timex Sinclair 1000) and ts1000zxpandkb (TS1000 with a ZXpand), all
-from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and ts1500zxpandkb (TS1500
-with a ZXpand), from ts1500kb.jpg and the photo actual-TS1500.png; acekb (Jupiter Ace), from the photo
-Jupiter_ACE.png.
+from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and
+ts1500zxpandkb (TS1500 with a ZXpand), from ts1500kb.jpg and the photo
+actual-TS1500.png; acekb (Jupiter Ace), from the photo Jupiter_ACE.png;
+spec48kb (ZX Spectrum 48K), the photo ZXSpectrum.png itself (cropped and
+corrected by hand), as port/resources/keyboards/spec48kb.png.
 
 
 Adding a keyboard
@@ -45,10 +47,11 @@ the SVGs: they are kept in git, and building the program needs none of it.
 What the tracer does
 --------------------
 
-Three styles of keyboard: the ZX81's membrane (light keys on a dark
+Four styles of keyboard: the ZX81's membrane (light keys on a dark
 membrane, the default), "tiles" (the TS1500: dark keycaps in light tiles
-on a grey plate) and "keys" (the Jupiter Ace: dark keycaps straight on a
-light case), style= in LAYOUTS.  For the membrane:
+on a grey plate), "keys" (the Jupiter Ace: dark keycaps straight on a
+light case) and "palette" (the ZX Spectrum: a few flat colours), style=
+in LAYOUTS.  For the membrane:
 
 - Finds the keys (the large light regions) and draws clean rounded
   rectangles there, without the scan's texture or soft edges.
@@ -135,3 +138,34 @@ first turned so that its rows of keys are horizontal (the median slope
 of the rows through their keys' centres: Jupiter_ACE.png by 0.55
 degrees).  Jupiter_ACE.png is a sharp, evenly
 lit photo of the Ace's keyboard.
+
+For palette (the Spectrum): every pixel of the photo, enlarged three
+times, is taken as the nearest of a few colours (LAYOUTS: palette: the
+case, the keys, white, red, green, yellow, cyan, magenta, blue), each
+first refined to the mean of the photo's pixels nearest it, so the
+colours are the photo's own.  Each colour is traced: the keys first,
+filled (their legends lie on them, and only key colour near the keys
+found, not the panel's edges), then every other colour on top, without
+long thin marks (glare along the case's edges).  The picture is cropped
+to the keys, the labels above and below them and the start of the
+rainbow, and not past the case.
+
+With clean_keys the keys are drawn as plain rounded rectangles where the
+photo's are, without its 3D shading; only the print on them is traced,
+and marks on a key's edge that are thin or tiny (its lit edges) are
+dropped.  Fixes for a photo's misprints (spec48kb, ZXSpectrum.png):
+fix_dash puts the "=" of one key in place of the dash ending other keys'
+red legend (Q <- and E >- become <= and >=), erase_mark removes a stray
+small white mark (the dash before K's +), and quadrant_blocks draws the
+graphics blocks on 1-8 as the Spectrum has them: squares split into four
+equal quadrants, each white or key colour (key -> its key-colour
+quadrants), where the photo shows the square.
+
+For photo (spec48kb): no tracing.  The image in scans, already cropped to
+the keyboard and corrected by hand (the Spectrum photo's Q <-, E >-, the
+dash on K and its graphics blocks), becomes port/resources/keyboards/
+NAME.png: transparent pixels filled with the case colour, margins of it
+giving upstream's 505x223 shape.  A PNG, because wxWidgets' SVG drawing
+ignores embedded images; the program scales it smoothly.  It stays sharp
+up to about twice the window's normal size.  The palette style
+(spec48kb_traced, a trace of the same photo) is kept for other Spectrums.

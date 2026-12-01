@@ -634,7 +634,10 @@ static void testKeyboardMap()
         const std::vector<unsigned char>& ace = Keyboard->acekb->Picture->Bitmap->Data;
         CHECK(ace.size() > 1000 && std::string(ace.begin(), ace.begin() + 4) == "<svg",
               "Jupiter Ace keyboard: the SVG traced from a photo");
-        CHECK(spec48.size() > 2 && spec48[0] == 'B' && spec48[1] == 'M', "Spectrum 48K keyboard: upstream's bitmap");
+        CHECK(spec48.size() > 1000 && spec48[1] == 'P' && spec48[2] == 'N' && spec48[3] == 'G',
+              "Spectrum 48K keyboard: the corrected photo (PNG)");
+        const std::vector<unsigned char>& spec128 = Keyboard->spec128kb->Picture->Bitmap->Data;
+        CHECK(spec128.size() > 2 && spec128[0] == 'B' && spec128[1] == 'M', "Spectrum 128 keyboard: upstream's bitmap");
 }
 
 // File > Save Screenshot (a .bmp of the picture) and Load/Save Memory

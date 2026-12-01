@@ -126,6 +126,26 @@ LAYOUTS = {
     # The Jupiter Ace: dark keycaps straight on a light case, white legends,
     # black labels under the top row (style "keys"), from a sharp, evenly lit
     # photo of the keyboard, as much as possible as it shows it.
+    # The ZX Spectrum (48K): grey-blue rubber keys with white and red
+    # legends on a black case, labels above and below the keys in many
+    # colours, the rainbow (style "palette": every pixel taken as the
+    # nearest of these colours, each traced, all as the photo shows them).
+    # The ZX Spectrum 48K: the photo itself, cropped and corrected by hand
+    # (Q <= and E >=, no stray dash on K, the graphics blocks redrawn), as
+    # a picture (style "photo").  The palette style below traced the same
+    # photo before; kept for the other Spectrums.
+    "spec48kb": dict(scan="ZXSpectrum.png", style="photo"),
+    "spec48kb_traced": dict(scan="ZXSpectrum.png", style="palette", keys=40, key=(75, 100, 118),
+                     clean_keys=True,
+                     # the photo's misprints fixed: Q <- and E >- are <= and
+                     # >= (the "=" from L), K has a stray dash, and the
+                     # graphics blocks are drawn (key colour quadrants)
+                     fix_dash=([10, 12], 28), erase_mark=[27],
+                     quadrant_blocks={0: "TR", 1: "TL", 2: "TL TR", 3: "BR", 4: "TR BR",
+                                      5: "TL BR", 6: "TL TR BR", 7: ""},
+                     palette=[("case", (22, 23, 22)), ("key", (75, 100, 118)), ("white", (235, 235, 235)),
+                              ("red", (220, 50, 50)), ("green", (60, 200, 60)), ("yellow", (230, 220, 40)),
+                              ("cyan", (40, 170, 230)), ("magenta", (220, 60, 200)), ("blue", (40, 90, 220))]),
     "acekb": dict(scan="Jupiter_ACE.png", style="keys", keys=40, graphic_keys=set(range(0, 7)),
                   corners=0.8, case_from_scan=True, sticker=True, full_frame=True, photo_look=True,
                   level=True),
@@ -436,6 +456,8 @@ def trace(name, scan_colours=False):
         return trace_tiles(name, layout)
     if layout.get("style") == "keys":
         return trace_keys(name, layout)
+    if layout.get("style") == "palette":
+        return trace_palette(name, layout)
     a = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGBA"))
     rgb, alpha = a[..., :3].astype(int), a[..., 3].astype(int)
     lum = rgb.mean(axis=2)
@@ -1150,17 +1172,303 @@ def trace_keys(name, layout):
     return "\n".join(out) + "\n"
 
 
+# ----------------------------------------------------------- palette style
+
+def trace_palette(name, layout):
+    """Picture NAME from a photo whose every part is one of a few flat
+    colours (the ZX Spectrum): each pixel of the photo, enlarged, taken as
+    the nearest of layout["palette"] (each refined to the mean of the
+    photo's pixels nearest it, so they are the photo's own colours), and
+    each colour traced: the keys first, filled (their legends lie on
+    them), then every other colour on top.  The SVG's text."""
+    rgb = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGB")).astype(float)
+    H, W, _ = rgb.shape
+    names = [n for n, _ in layout["palette"]]
+    colours = np.array([c for _, c in layout["palette"]], float)
+
+    # the keys: regions of the key colour of a key's size
+    keymask = np.abs(rgb - np.array(layout["key"])).sum(axis=2) < 70
+    keys = reading_order([c for c in components(keymask) if c["n"] > 1500 and 30 <= c["y1"] - c["y0"] <= 200])
+    if len(keys) != layout["keys"]:
+        sys.exit(f"{name}: {len(keys)} keys found in the photo, {layout['keys']} expected")
+    kh = np.median([k["y1"] - k["y0"] for k in keys])
+    kw = np.median([k["x1"] - k["x0"] for k in keys])
+    # crop: the keys, the labels above and below them, a little to the right
+    # (not the edges of the keyboard's panel)
+    cx0 = max(0, int(min(k["x0"] for k in keys) - 0.2 * kw))
+    cx1 = min(W, int(max(k["x1"] for k in keys) + 0.6 * kw))
+    cy0 = max(0, int(min(k["y0"] for k in keys) - 1.05 * kh))
+    cy1 = min(H, int(max(k["y1"] for k in keys) + 0.65 * kh))
+    # and not past the case: its last mostly dark column (the photo's
+    # background beyond it is light)
+    columns = np.median(rgb[cy0:cy1].mean(axis=2), axis=0)
+    dark = np.nonzero(columns[:cx1] < 80)[0]
+    cx1 = min(cx1, int(dark[-1]) - 3)
+    crop = rgb[cy0:cy1, cx0:cx1]
+
+    greys = [i for i, n in enumerate(names) if n in ("case", "key", "white")]
+
+    def hue(img):
+        """Hue in degrees of each pixel of 'img' (..., 3)."""
+        r, g, b = img[..., 0], img[..., 1], img[..., 2]
+        return np.degrees(np.arctan2(np.sqrt(3) * (g - b), 2 * r - g - b)) % 360
+
+    def nearest(img):
+        """Each pixel's palette colour (index).  With 'chroma' (a photo whose
+        coloured print is faded): a pixel clearly coloured (saturation over
+        layout["chroma"]) is the coloured entry of nearest hue, any other
+        the case, a key or white by its brightness; else the nearest colour."""
+        if layout.get("chroma"):
+            lum = img.mean(axis=2)
+            sat = img.max(axis=2) - img.min(axis=2)
+            index = np.zeros(img.shape[:2], np.int8)
+            best = np.full(img.shape[:2], 1e18)
+            for i in greys:
+                d = np.abs(lum - colours[i].mean())
+                better = d < best
+                best[better], index[better] = d[better], i
+            coloured = (sat >= layout["chroma"]) & (lum >= 35)
+            h = hue(img)
+            best = np.full(img.shape[:2], 1e18)
+            pick = np.zeros(img.shape[:2], np.int8)
+            for i, n in enumerate(names):
+                if i in greys:
+                    continue
+                d = np.abs((h - hue(colours[i]) + 180) % 360 - 180)
+                better = d < best
+                best[better], pick[better] = d[better], i
+            index[coloured] = pick[coloured]
+            return index
+        best = np.full(img.shape[:2], 1e18)
+        index = np.zeros(img.shape[:2], np.int8)
+        for i, c in enumerate(colours):
+            d = ((img - c) ** 2).sum(axis=2)
+            better = d < best
+            best[better], index[better] = d[better], i
+        return index
+
+    # the palette refined to the photo's own colours (the mean of the
+    # pixels nearest each, away from edges: those of a 5x5 block alike)
+    for _ in range(2):
+        idx = nearest(crop)
+        for i in range(len(colours)):
+            m = idx == i
+            core = m.copy()
+            for _ in range(2):
+                core = erode(core)
+            if core.sum() > 50:
+                colours[i] = crop[core].mean(axis=0)
+            elif layout.get("chroma") and i not in greys and m.sum() > 20:
+                # faded thin print: its most saturated pixels, not its mean
+                px = crop[m]
+                sat = px.max(axis=1) - px.min(axis=1)
+                colours[i] = np.median(px[sat >= np.percentile(sat, 70)], axis=0)
+    hexes = ["#%02x%02x%02x" % tuple(int(v) for v in c) for c in colours]
+    print(name + ": " + ", ".join(f"{n} {h}" for n, h in zip(names, hexes)))
+
+    # classify the enlarged photo
+    big = np.stack([up(crop[..., ch]) for ch in range(3)], axis=2)
+    idx = nearest(big)
+    del big
+
+    ch_, cw_ = cy1 - cy0, cx1 - cx0
+    out = svg_frame(cw_, ch_, hexes[names.index("case")], name, layout)
+    key_i = names.index("key")
+    case_i = names.index("case")
+    white_i = names.index("white")
+    red_i = names.index("red") if "red" in names else None
+
+    def key_slices(k, top=0.0, bottom=1.0, left=0.0):
+        """Part of key k in the enlarged picture (fractions of the key)."""
+        y0 = k["y0"] - cy0 + int((k["y1"] - k["y0"]) * top)
+        y1 = k["y0"] - cy0 + int((k["y1"] - k["y0"]) * bottom)
+        x0 = k["x0"] - cx0 + int((k["x1"] - k["x0"]) * left)
+        return slice(y0 * Z, (y1 + 1) * Z), slice(x0 * Z, (k["x1"] - cx0 + 1) * Z)
+
+    # fix_dash: keys whose legend's last red sign, a dash, should be the
+    # "=" printed on another key (<- and >- become <= and >=)
+    if layout.get("fix_dash"):
+        keys_with_dash, eq_key = layout["fix_dash"]
+        sl = key_slices(keys[eq_key], 0.0, 0.6, 0.4)
+        eq = idx[sl] == red_i
+        b = bbox(eq)
+        eq = eq[b[1]:b[3] + 1, b[0]:b[2] + 1]
+        for ki in keys_with_dash:
+            sl = key_slices(keys[ki], 0.0, 0.6, 0.4)
+            reds = [c for c in components(idx[sl] == red_i) if c["n"] > 20]
+            dash = max(reds, key=lambda c: c["x1"])
+            region = idx[sl]
+            for y, x in dash["pts"]:
+                region[y, x] = key_i
+            cy_, cx_ = (dash["y0"] + dash["y1"]) // 2, (dash["x0"] + dash["x1"]) // 2
+            y0, x0 = cy_ - eq.shape[0] // 2, cx_ - eq.shape[1] // 2
+            target = region[y0:y0 + eq.shape[0], x0:x0 + eq.shape[1]]
+            target[eq] = red_i
+
+    # erase_mark: keys with a stray small white mark above their keyword
+    for ki in layout.get("erase_mark", []):
+        sl = key_slices(keys[ki], 0.0, 1.0, 0.35)
+        region = idx[sl]
+        hk = region.shape[0]
+        wk = region.shape[1]
+        marks = [c for c in components(region == white_i) if c["n"] > 4 and c["x0"] > 0
+                 and c["y0"] > 6 * Z and c["x1"] < wk - 6 * Z   # not cut by the area, not glare at the edges
+                 and (c["y0"] + c["y1"]) / 2 < hk * 0.6]
+        if marks:
+            for y, x in min(marks, key=lambda c: c["n"])["pts"]:
+                region[y, x] = key_i
+
+    # quadrant_blocks: the graphics blocks, squares split in four equal
+    # quadrants, each white or key colour (key index -> its key-colour
+    # quadrants), drawn where the photo shows the square; the photo's own
+    # (blurred, sometimes misprinted) blocks are removed
+    quadrant_squares = []
+    for ki, dark in sorted(layout.get("quadrant_blocks", {}).items()):
+        k = keys[ki]
+        sl = key_slices(k, 0.0, 0.65, 0.5)
+        small = idx[sl][::Z, ::Z] == white_i
+        h_, w_ = small.shape
+        # all the block's white (its dark parts split it), not glare at the
+        # key's edges
+        parts = [c for c in components(small) if c["n"] >= 3
+                 and c["y0"] > 1 and c["x1"] < w_ - 2]
+        biggest = max(parts, key=lambda c: c["n"])
+        near = [c for c in parts if c["x1"] >= biggest["x0"] - 3 and c["x0"] <= biggest["x1"] + 3
+                and c["y1"] >= biggest["y0"] - 3 and c["y0"] <= biggest["y1"] + 3]
+        c = dict(x0=min(p_["x0"] for p_ in near), y0=min(p_["y0"] for p_ in near),
+                 x1=max(p_["x1"] for p_ in near), y1=max(p_["y1"] for p_ in near))
+        side = max(c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1)
+        cxq = sl[1].start / Z + (c["x0"] + c["x1"] + 1) / 2
+        cyq = sl[0].start / Z + (c["y0"] + c["y1"] + 1) / 2
+        x0q, y0q = cxq - side / 2, cyq - side / 2
+        pad = 3
+        idx[int((y0q - pad) * Z):int((y0q + side + pad) * Z), int((x0q - pad) * Z):int((x0q + side + pad) * Z)] = key_i
+        quadrant_squares.append((x0q, y0q, side, dark))
+
+    if layout.get("clean_keys"):
+        # the keys' lit edges (glare) are not print (after
+        # the blocks are found: they sit close to the keys' tops): marks of any colour but
+        # the case's touching a key's outer band become key colour
+        for k in keys:
+            ys = slice((k["y0"] - cy0) * Z, (k["y1"] - cy0 + 1) * Z)
+            xs = slice((k["x0"] - cx0) * Z, (k["x1"] - cx0 + 1) * Z)
+            region = idx[ys, xs]
+            small = region[::Z, ::Z]
+            hk, wk = small.shape
+            band = 6
+            for i in range(len(names)):
+                if i in (case_i, key_i):
+                    continue
+                for c in components(small == i):
+                    w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+                    edge = c["y0"] < band or c["x0"] < band or c["y1"] >= hk - band or c["x1"] >= wk - band
+                    if edge and (min(w, h) <= 3 or c["n"] < 12):      # glare is thin or tiny, letters are not
+                        m = np.zeros(small.shape, bool)
+                        for y, x in c["pts"]:
+                            m[y, x] = True
+                        big = upmask(m)[:region.shape[0], :region.shape[1]]
+                        region[big & (region == i)] = key_i
+    on_key = None
+    if layout.get("clean_keys"):
+        # the keys as clean rounded rectangles where the photo's are: no 3D
+        # shading, shadows or lit edges.  On them only the print is kept;
+        # their dark pixels are key colour, except those white print
+        # encloses (the graphics blocks' black)
+        radius = 0.12 * kh
+        keyrects = np.zeros((ch_, cw_), bool)
+        for k in keys:
+            out.append(f'<rect x="{k["x0"] - cx0}" y="{k["y0"] - cy0}" width="{k["x1"] - k["x0"] + 1}" '
+                       f'height="{k["y1"] - k["y0"] + 1}" rx="{radius:.1f}" fill="{hexes[key_i]}"/>')
+            keyrects[k["y0"] - cy0:k["y1"] - cy0 + 1, k["x0"] - cx0:k["x1"] - cx0 + 1] = True
+        on_key = upmask(keyrects)
+        white = (idx == names.index("white"))[::Z, ::Z] & keyrects
+        enclosed = np.zeros((ch_, cw_), bool)
+        for k in keys:
+            sl = (slice(k["y0"] - cy0, k["y1"] - cy0 + 1), slice(k["x0"] - cx0, k["x1"] - cx0 + 1))
+            w = white[sl]
+            enclosed[sl] = without_edge(~w) & ~w     # inside white print
+        blocks_black = (idx == case_i) & upmask(enclosed) & on_key
+        if blocks_black.any() and not layout.get("quadrant_blocks"):   # (drawn blocks need none)
+            out.append(potrace(blocks_black, hexes[case_i], speck=3))
+    else:
+        # the keys: key colour near the keys found (not the panel's edges),
+        # filled (a key's legends are holes in it)
+        near = np.zeros((ch_, cw_), bool)
+        for k in keys:
+            near[max(0, k["y0"] - cy0 - 3):k["y1"] - cy0 + 4, max(0, k["x0"] - cx0 - 3):k["x1"] - cx0 + 4] = True
+        keys_layer = (idx == key_i) & upmask(near)
+        small = keys_layer[::Z, ::Z]
+        filled = small | without_edge(~small)
+        keys_layer |= upmask(filled & near) & ~(idx == case_i)
+        out.append(potrace(keys_layer, hexes[key_i], speck=20))
+    for i, n in enumerate(names):
+        if n in ("case", "key"):
+            continue
+        layer = idx == i
+        # no long thin marks (glare along the case's edges): print is thicker
+        small = layer[::Z, ::Z]
+        for c in components(small):
+            w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+            if min(w, h) <= 6 and max(w, h) >= 8 * min(w, h) and max(w, h) >= 30:
+                layer[c["y0"] * Z:(c["y1"] + 1) * Z, c["x0"] * Z:(c["x1"] + 1) * Z] = False
+        if layer.any():
+            out.append(potrace(layer, hexes[i], speck=3))
+    for x0q, y0q, side, dark in quadrant_squares:
+        h = side / 2
+        d = "".join(f"M{x0q + qx * h:.2f},{y0q + qy * h:.2f}h{h:.2f}v{h:.2f}h{-h:.2f}z"
+                    for name_, qx, qy in (("TL", 0, 0), ("TR", 1, 0), ("BL", 0, 1), ("BR", 1, 1))
+                    if name_ not in dark)
+        if d:
+            out.append(f'<path d="{d}" fill="{hexes[white_i]}"/>')
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------- photo style
+
+def photo_picture(name, layout, dst):
+    """Picture NAME as the image itself (style "photo": a photo already
+    cropped and corrected by hand), written to 'dst' as a PNG: transparent
+    pixels filled with the case colour (the median of its outer rows), and
+    margins of that colour above and below (or at the sides) giving it
+    upstream's 505x223 shape, so it is not squeezed when stretched to that
+    box.  (A PNG, not an SVG: wxWidgets' SVG drawing does not draw embedded
+    images.  The program scales it smoothly.)"""
+    img = Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGBA")
+    a = np.asarray(img).astype(float)
+    edge = np.concatenate([a[:6, :, :3].reshape(-1, 3), a[-6:, :, :3].reshape(-1, 3)])
+    case = np.median(edge, axis=0)
+    alpha = a[..., 3:] / 255
+    rgb = a[..., :3] * alpha + case * (1 - alpha)
+    h, w = rgb.shape[:2]
+    fw, fh = max(w, round(h * 505 / 223)), max(h, round(w * 223 / 505))
+    out = np.empty((fh, fw, 3))
+    out[:] = case
+    y0, x0 = (fh - h) // 2, (fw - w) // 2
+    out[y0:y0 + h, x0:x0 + w] = rgb
+    Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8)).save(dst, optimize=True)
+
+
 def main():
     """Traces the picture named on the command line; usage on bad arguments."""
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 1:
         sys.exit(__doc__)
     name = args[0]
-    svg = trace(name, "--scan-colours" in sys.argv)
-    dst = os.path.join(ROOT, "port", "resources", "keyboards", name + ".svg")
-    with open(dst, "w") as f:
-        f.write(svg)
-    print(f"{dst}: {len(svg)} bytes")
+    folder = os.path.join(ROOT, "port", "resources", "keyboards")
+    if LAYOUTS.get(name, {}).get("style") == "photo":
+        dst = os.path.join(folder, name + ".png")
+        photo_picture(name, LAYOUTS[name], dst)
+        other = os.path.join(folder, name + ".svg")
+    else:
+        svg = trace(name, "--scan-colours" in sys.argv)
+        dst = os.path.join(folder, name + ".svg")
+        with open(dst, "w") as f:
+            f.write(svg)
+        other = os.path.join(folder, name + ".png")
+    if os.path.exists(other):                   # one picture per name
+        os.remove(other)
+    print(f"{dst}: {os.path.getsize(dst)} bytes")
 
 
 if __name__ == "__main__":

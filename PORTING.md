@@ -269,8 +269,12 @@ picture, placed as the plain TS1500's.  The Jupiter Ace (`acekb`, from a
 photo, its whole frame 1:1) is a third style: dark keycaps straight on
 its bluish white case, white legends, black labels on the white sticker
 under the top row (`style="keys"`), all taken from the photo as far as
-possible: key shapes, graphics blocks and colours included.  CMake embeds
-every SVG of that folder and generates a table of them
+possible: key shapes, graphics blocks and colours included.  The ZX
+Spectrum 48K (`spec48kb`) is a photo used as it is: cropped and corrected
+by hand (Q <=, E >=, K, the graphics blocks), with margins added, as a
+PNG (wxWidgets' SVG drawing ignores embedded images; `style="photo"`).
+CMake embeds
+every SVG and PNG of that folder and generates a table of them
 (`vector_pictures.cpp`); `UseVectorPictures` (port/forms/forms.cpp) gives
 each keyboard and keypad picture of that name the SVG instead of its
 bitmap, and FormView draws it with wxWidgets' SVG support
@@ -278,8 +282,8 @@ bitmap, and FormView draws it with wxWidgets' SVG support
 changes: sharp at any scale.  Pictures without one keep upstream's bitmap
 with Scale2x; the .dfm is unchanged.  Test: the ZX81 and TS1000 pictures
 (with and without ZXpand), the TS1500's (with and without ZXpand) and the
-Jupiter Ace's are the SVGs (and
-the Ace's is the one shown for the Ace), the Spectrum 48K's upstream's
+Jupiter Ace's and the Spectrum 48K's are the SVGs (and
+the Ace's is the one shown for the Ace), the Spectrum 128's upstream's
 bitmap.
 
 Options > Display Settings (F5) is upstream's `Fullscreen.cpp`: the
