@@ -632,8 +632,8 @@ static void testKeyboardMap()
         CHECK(ts1500z.size() > 1000 && std::string(ts1500z.begin(), ts1500z.begin() + 4) == "<svg",
               "TS1500 with ZXpand keyboard: the SVG");
         const std::vector<unsigned char>& ace = Keyboard->acekb->Picture->Bitmap->Data;
-        CHECK(ace.size() > 1000 && std::string(ace.begin(), ace.begin() + 4) == "<svg",
-              "Jupiter Ace keyboard: the SVG traced from a photo");
+        CHECK(ace.size() > 1000 && ace[1] == 'P' && ace[2] == 'N' && ace[3] == 'G',
+              "Jupiter Ace keyboard: the photo (PNG)");
         CHECK(spec48.size() > 1000 && spec48[1] == 'P' && spec48[2] == 'N' && spec48[3] == 'G',
               "Spectrum 48K keyboard: the corrected photo (PNG)");
         const std::vector<unsigned char>& spec128 = Keyboard->spec128kb->Picture->Bitmap->Data;

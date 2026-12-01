@@ -17,7 +17,7 @@ Done so far: zx81kb (ZX81), zx81zxpandkb (ZX81 with a ZXpand), ts1000kb
 (Timex Sinclair 1000) and ts1000zxpandkb (TS1000 with a ZXpand), all
 from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and
 ts1500zxpandkb (TS1500 with a ZXpand), from ts1500kb.jpg and the photo
-actual-TS1500.png; acekb (Jupiter Ace), from the photo Jupiter_ACE.png;
+actual-TS1500.png; acekb (Jupiter Ace), the photo Jupiter_ACE.png itself, levelled;
 spec48kb (ZX Spectrum 48K), the photo ZXSpectrum.png itself (cropped and
 corrected by hand), as port/resources/keyboards/spec48kb.png.
 
@@ -161,11 +161,14 @@ graphics blocks on 1-8 as the Spectrum has them: squares split into four
 equal quadrants, each white or key colour (key -> its key-colour
 quadrants), where the photo shows the square.
 
-For photo (spec48kb): no tracing.  The image in scans, already cropped to
+For photo (spec48kb, acekb): no tracing.  The image in scans, already cropped to
 the keyboard and corrected by hand (the Spectrum photo's Q <-, E >-, the
 dash on K and its graphics blocks), becomes port/resources/keyboards/
 NAME.png: transparent pixels filled with the case colour, margins of it
 giving upstream's 505x223 shape.  A PNG, because wxWidgets' SVG drawing
 ignores embedded images; the program scales it smoothly.  It stays sharp
-up to about twice the window's normal size.  The palette style
-(spec48kb_traced, a trace of the same photo) is kept for other Spectrums.
+up to about twice the window's normal size.  With level the photo is
+first turned so its rows of keys are level (dark keys on a light case,
+the Ace: by 0.55 degrees) and trimmed of the wedges the turn leaves.  The palette style
+(spec48kb_traced) and the keys style (acekb_traced), traces of the same
+photos, are kept for other keyboards.

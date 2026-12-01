@@ -265,11 +265,9 @@ so the characters keep their proportions, and its black print in
 upstream's pixel font (exact squares: straight and readable), each word
 sized and placed as the scan shows it; the TS1500 with ZXpand
 (`ts1500zxpandkb`) is the same with the ZXpand's legends from upstream's
-picture, placed as the plain TS1500's.  The Jupiter Ace (`acekb`, from a
-photo, its whole frame 1:1) is a third style: dark keycaps straight on
-its bluish white case, white legends, black labels on the white sticker
-under the top row (`style="keys"`), all taken from the photo as far as
-possible: key shapes, graphics blocks and colours included.  The ZX
+picture, placed as the plain TS1500's.  The Jupiter Ace (`acekb`) is
+its photo used as it is, turned 0.55 degrees so the rows of keys are
+level, as a PNG (`style="photo"`).  The ZX
 Spectrum 48K (`spec48kb`) is a photo used as it is: cropped and corrected
 by hand (Q <=, E >=, K, the graphics blocks), with margins added, as a
 PNG (wxWidgets' SVG drawing ignores embedded images; `style="photo"`).

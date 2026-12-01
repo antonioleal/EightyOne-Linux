@@ -146,7 +146,10 @@ LAYOUTS = {
                      palette=[("case", (22, 23, 22)), ("key", (75, 100, 118)), ("white", (235, 235, 235)),
                               ("red", (220, 50, 50)), ("green", (60, 200, 60)), ("yellow", (230, 220, 40)),
                               ("cyan", (40, 170, 230)), ("magenta", (220, 60, 200)), ("blue", (40, 90, 220))]),
-    "acekb": dict(scan="Jupiter_ACE.png", style="keys", keys=40, graphic_keys=set(range(0, 7)),
+    # The Jupiter Ace: the photo itself, levelled (style "photo").  The
+    # "keys" style below traced it before.
+    "acekb": dict(scan="Jupiter_ACE.png", style="photo", level=True),
+    "acekb_traced": dict(scan="Jupiter_ACE.png", style="keys", keys=40, graphic_keys=set(range(0, 7)),
                   corners=0.8, case_from_scan=True, sticker=True, full_frame=True, photo_look=True,
                   level=True),
 }
@@ -1435,6 +1438,30 @@ def photo_picture(name, layout, dst):
     box.  (A PNG, not an SVG: wxWidgets' SVG drawing does not draw embedded
     images.  The program scales it smoothly.)"""
     img = Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGBA")
+    if layout.get("level"):
+        # turned so its rows of keys are level (dark keys on a light case:
+        # the median slope of the rows through their keys' centres), then
+        # trimmed of the wedges the turn leaves at the edges
+        lum = np.asarray(img.convert("L")).astype(float)
+        keys = reading_order([c for c in components(lum < 110)
+                              if 40 <= c["y1"] - c["y0"] + 1 <= 200
+                              and 0.6 <= (c["x1"] - c["x0"] + 1) / (c["y1"] - c["y0"] + 1) <= 3.5
+                              and c["n"] > 0.7 * (c["x1"] - c["x0"] + 1) * (c["y1"] - c["y0"] + 1)])
+        slopes, row = [], [keys[0]]
+        for k in keys[1:] + [None]:
+            if k is None or k["x0"] < row[-1]["x0"]:
+                if len(row) >= 3:
+                    slopes.append(np.polyfit([(c["x0"] + c["x1"]) / 2 for c in row],
+                                             [(c["y0"] + c["y1"]) / 2 for c in row], 1)[0])
+                row = [k]
+            else:
+                row.append(k)
+        slope = float(np.median(slopes))
+        img = img.rotate(np.degrees(np.arctan(slope)), resample=Image.BICUBIC)
+        w0, h0 = img.size
+        dx, dy = int(np.ceil(h0 * abs(slope))) + 1, int(np.ceil(w0 * abs(slope))) + 1
+        img = img.crop((dx, dy, w0 - dx, h0 - dy))
+        print(f"{name}: turned {np.degrees(np.arctan(slope)):+.2f} degrees to level its rows")
     a = np.asarray(img).astype(float)
     edge = np.concatenate([a[:6, :, :3].reshape(-1, 3), a[-6:, :, :3].reshape(-1, 3)])
     case = np.median(edge, axis=0)
