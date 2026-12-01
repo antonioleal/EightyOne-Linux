@@ -135,6 +135,11 @@ LAYOUTS = {
     # a picture (style "photo").  The palette style below traced the same
     # photo before; kept for the other Spectrums.
     "spec48kb": dict(scan="ZXSpectrum.png", style="photo"),
+    # The 48K with the Nordic ROM: the same photo with the Nordic letters
+    # added after the red keywords under Y, U, S, D, F, G (red Danish and
+    # Norwegian, white Swedish and Finnish), as upstream's Nordic picture
+    # has them: ZXSpectrum_nordic.png, made by tools/keyboards/nordic.py.
+    "spec48kbNordic": dict(scan="ZXSpectrum_nordic.png", style="photo"),
     "spec48kb_traced": dict(scan="ZXSpectrum.png", style="palette", keys=40, key=(75, 100, 118),
                      clean_keys=True,
                      # the photo's misprints fixed: Q <- and E >- are <= and

@@ -19,7 +19,9 @@ from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and
 ts1500zxpandkb (TS1500 with a ZXpand), from ts1500kb.jpg and the photo
 actual-TS1500.png; acekb (Jupiter Ace), the photo Jupiter_ACE.png itself, levelled;
 spec48kb (ZX Spectrum 48K), the photo ZXSpectrum.png itself (cropped and
-corrected by hand), as port/resources/keyboards/spec48kb.png.
+corrected by hand), as port/resources/keyboards/spec48kb.png; spec48kbNordic
+(48K with the Nordic ROM), ZXSpectrum_nordic.png: the same photo with the
+Nordic letters added by tools/keyboards/nordic.py.
 
 
 Adding a keyboard
@@ -172,3 +174,11 @@ first turned so its rows of keys are level (dark keys on a light case,
 the Ace: by 0.55 degrees) and trimmed of the wedges the turn leaves.  The palette style
 (spec48kb_traced) and the keys style (acekb_traced), traces of the same
 photos, are kept for other keyboards.
+
+nordic.py makes ZXSpectrum_nordic.png from ZXSpectrum.png: upstream's
+Nordic picture adds a red (Danish/Norwegian) and a white (Swedish/
+Finnish) letter after the red keywords under Y, U, S, D, F and G (Æ Ä,
+Å Å, ø ö, Ø Ö, æ ä, å å); they are set where upstream has them (through
+the key above), in Nimbus Sans Bold (the keyboard's Helvetica: the photo
+has no such letters to take) at the red keywords' cap height and base
+line, in the photo's own red and white.

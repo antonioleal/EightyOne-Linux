@@ -270,7 +270,9 @@ its photo used as it is, turned 0.55 degrees so the rows of keys are
 level, as a PNG (`style="photo"`).  The ZX
 Spectrum 48K (`spec48kb`) is a photo used as it is: cropped and corrected
 by hand (Q <=, E >=, K, the graphics blocks), with margins added, as a
-PNG (wxWidgets' SVG drawing ignores embedded images; `style="photo"`).
+PNG (wxWidgets' SVG drawing ignores embedded images; `style="photo"`);
+the Nordic 48K's (`spec48kbNordic`) is that photo with the Nordic ROM's
+letters added (tools/keyboards/nordic.py).
 CMake embeds
 every SVG and PNG of that folder and generates a table of them
 (`vector_pictures.cpp`); `UseVectorPictures` (port/forms/forms.cpp) gives

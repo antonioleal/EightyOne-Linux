@@ -636,6 +636,9 @@ static void testKeyboardMap()
               "Jupiter Ace keyboard: the photo (PNG)");
         CHECK(spec48.size() > 1000 && spec48[1] == 'P' && spec48[2] == 'N' && spec48[3] == 'G',
               "Spectrum 48K keyboard: the corrected photo (PNG)");
+        const std::vector<unsigned char>& nordic = Keyboard->spec48kbNordic->Picture->Bitmap->Data;
+        CHECK(nordic.size() > 1000 && nordic[1] == 'P' && nordic[2] == 'N' && nordic[3] == 'G',
+              "Spectrum 48K Nordic keyboard: the photo with the Nordic letters (PNG)");
         const std::vector<unsigned char>& spec128 = Keyboard->spec128kb->Picture->Bitmap->Data;
         CHECK(spec128.size() > 2 && spec128[0] == 'B' && spec128[1] == 'M', "Spectrum 128 keyboard: upstream's bitmap");
 }
