@@ -15,8 +15,8 @@ spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
 
 Done so far: zx81kb (ZX81), zx81zxpandkb (ZX81 with a ZXpand), ts1000kb
 (Timex Sinclair 1000) and ts1000zxpandkb (TS1000 with a ZXpand), all
-from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500), from ts1500kb.jpg
-and the photo actual-TS1500.png; acekb (Jupiter Ace), from the photo
+from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and ts1500zxpandkb (TS1500
+with a ZXpand), from ts1500kb.jpg and the photo actual-TS1500.png; acekb (Jupiter Ace), from the photo
 Jupiter_ACE.png.
 
 
@@ -110,7 +110,11 @@ drawn in upstream's pixel font instead: each word's pixels in upstream's
 picture, as exact squares (straight strokes, readable at any size), as
 high as the word traced from the scan there and centred on it.  Upstream's
 words are all one size, so a word is kept near the usual scale of its
-kind: a box swollen by shading does not swell it.
+kind: a box swollen by shading does not swell it.  With pixel_black_base
+the words are placed as those of another upstream picture the scan shows
+(ts1500kb for ts1500zxpandkb) and drawn from this one's at the same scale
+and offset: ZXPAND stacked over LPRINT, CONFIG over LLIST, CAT/COPY
+centred where COPY was.
 
 For keys (the Ace): the keycaps are the photo's solid dark regions of a
 key's size and shape (not the logo's letters), drawn clean; their white

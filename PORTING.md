@@ -263,7 +263,9 @@ keycaps (`style="tiles"`); its layout and dark print come from a scan,
 the keycaps' white print from a sharper photo, each key's at one scale
 so the characters keep their proportions, and its black print in
 upstream's pixel font (exact squares: straight and readable), each word
-sized and placed as the scan shows it.  The Jupiter Ace (`acekb`, from a
+sized and placed as the scan shows it; the TS1500 with ZXpand
+(`ts1500zxpandkb`) is the same with the ZXpand's legends from upstream's
+picture, placed as the plain TS1500's.  The Jupiter Ace (`acekb`, from a
 photo, its whole frame 1:1) is a third style: dark keycaps straight on
 its bluish white case, white legends, black labels on the white sticker
 under the top row (`style="keys"`), all taken from the photo as far as
@@ -275,7 +277,8 @@ bitmap, and FormView draws it with wxWidgets' SVG support
 (`wxBitmapBundle::FromSVG`) at the size it is shown, again when that
 changes: sharp at any scale.  Pictures without one keep upstream's bitmap
 with Scale2x; the .dfm is unchanged.  Test: the ZX81 and TS1000 pictures
-(with and without ZXpand), the TS1500's and the Jupiter Ace's are the SVGs (and
+(with and without ZXpand), the TS1500's (with and without ZXpand) and the
+Jupiter Ace's are the SVGs (and
 the Ace's is the one shown for the Ace), the Spectrum 48K's upstream's
 bitmap.
 

@@ -117,6 +117,12 @@ LAYOUTS = {
     # its black print traces wobbly at this size: upstream's pixel font.
     "ts1500kb": dict(scan="ts1500kb.jpg", style="tiles", keys=40, graphic_keys=ZX81["graphic_keys"],
                      legends="actual-TS1500.png", legends_tile_level=190, pixel_black=True),
+    # The TS1500 with a ZXpand: the same, its black print upstream's ZXpand
+    # picture's (ZXPAND over LPRINT, CONFIG over LLIST, CAT/COPY above Z)
+    # placed as the plain TS1500's words the scan shows.
+    "ts1500zxpandkb": dict(scan="ts1500kb.jpg", style="tiles", keys=40, graphic_keys=ZX81["graphic_keys"],
+                           legends="actual-TS1500.png", legends_tile_level=190, pixel_black=True,
+                           pixel_black_base="ts1500kb"),
     # The Jupiter Ace: dark keycaps straight on a light case, white legends,
     # black labels under the top row (style "keys"), from a sharp, evenly lit
     # photo of the keyboard, as much as possible as it shows it.
@@ -737,9 +743,10 @@ def photo_legends(layout, caps, origin, guide, white):
 
 def upstream_black_groups(a):
     """The black print of an upstream "tiles" picture 'a', per key in
-    reading order: {"above": mask, "below": mask, "cap": mask}, each the
-    pixels of the word above the keycap, below it and on it, cropped to
-    their box (missing where there is none)."""
+    reading order: {"above": (mask, corner), "below": ..., "cap": ...},
+    each the pixels of the word above the keycap, below it and on it,
+    cropped to their box, and the box's top left corner in the picture
+    (missing where there is none)."""
     black = a.mean(axis=2) < 60
     tiles = reading_order([c for c in components(np.all(a == (211, 209, 209), axis=2)) if c["n"] > 200])
     caps = reading_order([c for c in components(np.all(a == (145, 143, 143), axis=2)) if c["n"] > 200])
@@ -753,25 +760,35 @@ def upstream_black_groups(a):
             m = black[sl]
             b = bbox(m)
             if b:
-                g[part] = m[b[1]:b[3] + 1, b[0]:b[2] + 1]
+                g[part] = (m[b[1]:b[3] + 1, b[0]:b[2] + 1], (sl[1].start + b[0], sl[0].start + b[1]))
         groups.append(g)
     return groups
 
 
-def pixel_black(name, tiles, caps, tile_ink, cap_ink, origin, colour):
+def pixel_black(name, tiles, caps, tile_ink, cap_ink, origin, colour, base=None):
     """The black print in upstream's pixel font: each word above, below
     and on a keycap drawn as squares, as high as what the scan shows there
     (and not much wider) ('tile_ink', 'cap_ink': scan-pixel masks) and centred on
     it.  Straight strokes, readable at any size.  Upstream's words are all
     one size, so each kind (tile words, keycap legends) is kept at most a
     little above its usual scale: a box swollen by shading does not swell
-    the word."""
-    placed = []                                 # (kind, pattern, box, fitting scale)
-    for t, k, g in zip(tiles, caps, upstream_black_groups(upstream_picture(name))):
+    the word.
+
+    With 'base' (an upstream picture the scan shows, e.g. ts1500kb for
+    ts1500zxpandkb), each word is placed and scaled as base's word there,
+    and picture NAME's word drawn at the same scale and offset as in
+    upstream's pictures: ZXPAND stacked over LPRINT, CAT/COPY centred where
+    COPY was."""
+    placed = []                                 # (kind, pattern, box, fitting scale, offset, base size)
+    drawn = upstream_black_groups(upstream_picture(name))
+    for t, k, g, d in zip(tiles, caps, upstream_black_groups(upstream_picture(base or name)), drawn):
         regions = {"above": (slice(t["y0"], k["y0"] - 2), slice(t["x0"], t["x1"] + 1), tile_ink),
                    "below": (slice(k["y1"] + 3, t["y1"] + 1), slice(t["x0"], t["x1"] + 1), tile_ink),
                    "cap": (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1), cap_ink)}
-        for part, pattern in g.items():
+        for part, (pattern, corner) in g.items():
+            if part not in d:
+                continue
+            new, new_corner = d[part]
             ys, xs, ink = regions[part]
             b = bbox(ink[ys, xs])
             if b is None:
@@ -780,14 +797,24 @@ def pixel_black(name, tiles, caps, tile_ink, cap_ink, origin, colour):
             # as high as it, and not much wider (traced thin strokes make
             # narrow symbols' boxes narrower than the pixel font's)
             fit = min((box[3] - box[1]) / pattern.shape[0], 1.6 * (box[2] - box[0]) / pattern.shape[1])
-            placed.append(("cap" if part == "cap" else "tile", pattern, box, fit))
-    usual = {kind: np.median([f for k_, _, _, f in placed if k_ == kind]) for kind in ("tile", "cap")}
+            offset = (new_corner[0] - corner[0], new_corner[1] - corner[1])
+            changed = new.shape != pattern.shape or not np.array_equal(new, pattern)
+            placed.append(("cap" if part == "cap" else "tile", new, box, fit, offset, pattern.shape, changed))
+    usual = {kind: np.median([p[3] for p in placed if p[0] == kind]) for kind in ("tile", "cap")}
+    # the scale words actually get (of their kind): a changed word gets it
+    typical = {kind: np.median([min(p[3], usual[kind] * 1.15) for p in placed if p[0] == kind and not p[6]])
+               for kind in ("tile", "cap")}
     out = []
-    for kind, pattern, (x0, y0, x1, y1), fit in placed:
+    for kind, pattern, (x0, y0, x1, y1), fit, (dx, dy), (bh, bw), changed in placed:
         s = min(fit, usual[kind] * 1.15)        # square pixels
+        if changed:                             # a word base does not have: the size words get,
+            s = typical[kind]                   # not the replaced one's (ZXPAND/LPRINT as CONFIG/LLIST)
+        # where base's word goes (centred on the traced box), then NAME's
+        # word at its offset from base's
+        left = (x0 + x1) / 2 - bw * s / 2 + dx * s
+        top = (y0 + y1) / 2 - bh * s / 2 + dy * s
         w, h = pattern.shape[1] * s, pattern.shape[0] * s
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        out.append(block_path((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), pattern, origin, colour))
+        out.append(block_path((left, top, left + w, top + h), pattern, origin, colour))
     return out
 
 
@@ -894,7 +921,7 @@ def trace_tiles(name, layout):
     if layout.get("pixel_black"):              # the black print in upstream's pixel font
         out += pixel_black(name, tiles, caps, (lum < dark_cut) & intile & ~nearcap,
                            (lum < black_cut) & marks & incap & noblock,
-                           (cx0, cy0), black)
+                           (cx0, cy0), black, layout.get("pixel_black_base"))
     else:
         out.append(potrace(cap_black, black, speck=3))
     for box, pattern in blocks:
