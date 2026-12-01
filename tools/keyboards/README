@@ -15,7 +15,8 @@ spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
 
 Done so far: zx81kb (ZX81) and zx81zxpandkb (ZX81 with a ZXpand), both
 from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500), from ts1500kb.jpg
-and the photo actual-TS1500.png.
+and the photo actual-TS1500.png; acekb (Jupiter Ace), from the photo
+Jupiter_ACE.png.
 
 
 Adding a keyboard
@@ -43,9 +44,10 @@ the SVGs: they are kept in git, and building the program needs none of it.
 What the tracer does
 --------------------
 
-Two styles of keyboard: the ZX81's membrane (light keys on a dark
-membrane, the default) and "tiles" (the TS1500: dark keycaps in light
-tiles on a grey plate, style="tiles" in LAYOUTS).  For the membrane:
+Three styles of keyboard: the ZX81's membrane (light keys on a dark
+membrane, the default), "tiles" (the TS1500: dark keycaps in light tiles
+on a grey plate) and "keys" (the Jupiter Ace: dark keycaps straight on a
+light case), style= in LAYOUTS.  For the membrane:
 
 - Finds the keys (the large light regions) and draws clean rounded
   rectangles there, without the scan's texture or soft edges.
@@ -103,3 +105,23 @@ picture, as exact squares (straight strokes, readable at any size), as
 high as the word traced from the scan there and centred on it.  Upstream's
 words are all one size, so a word is kept near the usual scale of its
 kind: a box swollen by shading does not swell it.
+
+For keys (the Ace): the keycaps are the photo's solid dark regions of a
+key's size and shape (not the logo's letters), drawn clean; their white
+legends are traced, each keycap cut at its own brightness, without the
+lit bevel along its edges or the case showing at its rounded corners;
+graphics blocks are upstream's.  The labels on the case between the keys
+(DELETE LINE, CAPS LOCK, the arrows ...) are traced too, each word cut a
+30% of the way from the case's brightness to its own darkest, so thin
+strokes stay whole.  Upstream's keys, legends and labels; with
+case_from_scan the case's own colour (the Ace's bluish white), with
+sticker the white label sticker under the top row as the photo shows it,
+with full_frame the photo's whole frame, 1:1 (a photo of just the
+keyboard, framed as it should be), and with photo_look as much as
+possible as the photo shows it: the keys' own shapes traced (their edge,
+darker than their shadows), the graphics blocks traced like the rest of
+the print, and every colour the photo's own.  With level the photo is
+first turned so that its rows of keys are horizontal (the median slope
+of the rows through their keys' centres: Jupiter_ACE.png by 0.55
+degrees).  Jupiter_ACE.png is a sharp, evenly
+lit photo of the Ace's keyboard.

@@ -39,7 +39,7 @@ import tempfile
 from collections import deque
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
@@ -95,6 +95,13 @@ LAYOUTS = {
     "zx81kb": ZX81,
     # The Timex Sinclair 1500: dark keycaps with white legends in light
     # tiles, their words above and below, on a grey plate (style "tiles").
+    # The Jupiter Ace: dark keycaps straight on a light case, white legends,
+    # black labels under the top row (style "keys"), from a photo.
+    # (a sharp, evenly lit photo of the keyboard; the case's bluish white and
+    # the white label sticker under the top row as the photo shows them)
+    "acekb": dict(scan="Jupiter_ACE.png", style="keys", keys=40, graphic_keys=set(range(0, 7)),
+                  corners=0.8, case_from_scan=True, sticker=True, full_frame=True, photo_look=True,
+                  level=True),
     # The layout (tiles, keycaps) comes from a flat scan; the keycaps'
     # characters and legends from a sharper photo ('legends'), each key's
     # placed on our keycap at one scale, so they keep their proportions.
@@ -176,13 +183,14 @@ def upmask(m):
     return np.repeat(np.repeat(m, Z, axis=0), Z, axis=1)
 
 
-def potrace(mask, colour, speck=12):
+def potrace(mask, colour, speck=12, corners=1.1):
     """Traces boolean 'mask' (True = ink, Z times the scan's size); its SVG
-    paths in scan pixels.  Specks of up to 'speck' scan pixels are dropped."""
+    paths in scan pixels.  Specks of up to 'speck' scan pixels are dropped;
+    'corners' is potrace's alphamax (lower: more corners kept sharp)."""
     with tempfile.TemporaryDirectory() as d:
         src, dst = os.path.join(d, "m.pbm"), os.path.join(d, "m.svg")
         Image.fromarray(~mask).convert("1").save(src)          # PBM: black = set
-        subprocess.run(["potrace", "-s", "-r", "72", "-t", str(speck * Z * Z), "-a", "1.1", "-O", "0.6",
+        subprocess.run(["potrace", "-s", "-r", "72", "-t", str(speck * Z * Z), "-a", str(corners), "-O", "0.6",
                         "-C", colour, "-o", dst, src], check=True)
         with open(dst) as f:
             svg = f.read()
@@ -407,6 +415,8 @@ def trace(name, scan_colours=False):
         sys.exit(f"{name}: no layout in LAYOUTS (kbtrace.py): add one")
     if layout.get("style") == "tiles":
         return trace_tiles(name, layout)
+    if layout.get("style") == "keys":
+        return trace_keys(name, layout)
     a = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGBA"))
     rgb, alpha = a[..., :3].astype(int), a[..., 3].astype(int)
     lum = rgb.mean(axis=2)
@@ -867,6 +877,226 @@ def trace_tiles(name, layout):
                            (cx0, cy0), black)
     else:
         out.append(potrace(cap_black, black, speck=3))
+    for box, pattern in blocks:
+        out.append(block_path(box, pattern, (cx0, cy0), white))
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------- keys style
+
+def svg_frame(vw, ch, colour, name, layout):
+    """The SVG's first elements for a crop 'vw' x 'ch': margins (above and
+    below, or at the sides) give it upstream's 505x223 shape, so it is not
+    squeezed when stretched to that box."""
+    vh = max(ch, vw * 223 / 505)
+    fw = max(vw, ch * 505 / 223)
+    padx, pady = (fw - vw) / 2, (vh - ch) / 2
+    return [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-padx:.1f} {-pady:.1f} {fw:.1f} {vh:.1f}" '
+            f'width="{fw:.0f}" height="{vh:.0f}">',
+            f"<!-- {name}: traced from tools/keyboards/scans/{layout['scan']} by tools/keyboards/kbtrace.py -->",
+            f'<rect x="{-padx - 4:.1f}" y="{-pady - 4:.1f}" width="{fw + 8:.1f}" height="{vh + 8:.1f}" fill="{colour}"/>']
+
+
+KEY_EDGE = 70           # photo_look: a key's edge (keys ~25, bevels under 70, their shadows lighter)
+
+
+def trace_keys(name, layout):
+    """Picture NAME of a keyboard with dark keycaps on a light case (the
+    Jupiter Ace), from a photo: the SVG's text.  Keycaps are drawn clean
+    where the photo's are, their white legends traced (each keycap cut at
+    its own brightness), graphics blocks upstream's; the dark labels on the
+    case between the keys are traced too.  Upstream's colours."""
+    case, keycap, white, black = "#ffffff", "#1e1709", "#ffffff", "#000000"   # upstream's
+    sticker_colour = "#ffffff"
+    photo = Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGB")
+    rgb = np.asarray(photo).astype(int)
+    lum = rgb.mean(axis=2)
+
+    def find_keys(lum):
+        """Keycaps: solid dark regions of a key's size and shape (not the
+        logo's letters), in reading order."""
+        keys = []
+        for c in components(lum < 110):
+            w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+            if 40 <= h <= 200 and 0.6 <= w / h <= 3.5 and c["n"] > 0.7 * w * h:
+                keys.append(c)
+        keys = reading_order(keys)
+        if len(keys) != layout["keys"]:
+            sys.exit(f"{name}: {len(keys)} keys found in the photo, {layout['keys']} expected")
+        return keys
+    keys = find_keys(lum)
+
+    # level: the photo turned so that its rows of keys are horizontal (the
+    # median of the rows' slopes through their keys' centres)
+    if layout.get("level"):
+        slopes, row = [], [keys[0]]
+        for k in keys[1:] + [None]:
+            if k is None or k["x0"] < row[-1]["x0"]:     # a new row starts at the left
+                if len(row) >= 3:
+                    xs = [(c["x0"] + c["x1"]) / 2 for c in row]
+                    ys = [(c["y0"] + c["y1"]) / 2 for c in row]
+                    slopes.append(np.polyfit(xs, ys, 1)[0])
+                row = [k]
+            else:
+                row.append(k)
+        angle = np.degrees(np.arctan(np.median(slopes)))
+        fill = tuple(int(v) for v in np.median(rgb[lum > 200], axis=0))
+        photo = photo.rotate(angle, resample=Image.BICUBIC, fillcolor=fill)
+        rgb = np.asarray(photo).astype(int)
+        lum = rgb.mean(axis=2)
+        keys = find_keys(lum)
+        print(f"{name}: turned {angle:+.2f} degrees to level its rows")
+    H, W = lum.shape
+    radius = 0.12 * np.median([k["y1"] - k["y0"] for k in keys])
+
+    # Each keycap's white print, cut halfway up its own brightness range
+    inkey = np.zeros(lum.shape, bool)
+    white_cut = np.full(lum.shape, 1e9, np.float32)
+    for k in keys:
+        sl = (slice(k["y0"] + 2, k["y1"] - 1), slice(k["x0"] + 2, k["x1"] - 1))   # legends reach near the edge
+        inkey[sl] = True
+        face = lum[sl]
+        med, high = np.median(face), np.percentile(face, 99.7)
+        white_cut[sl] = med + max(40, 0.45 * (high - med))
+
+    # Graphics blocks: the largest light region in a key's right side, below
+    # its top third (a block can reach above the key's middle)
+    patterns = upstream_tile_blocks(upstream_picture(name), layout["graphic_keys"], (30, 23, 9))
+    blocks, noblock = [], np.ones(lum.shape, bool)
+    for i in sorted(layout["graphic_keys"]) if not layout.get("photo_look") else ():
+        k = keys[i]
+        x0, y0 = (k["x0"] + k["x1"]) // 2, k["y0"] + (k["y1"] - k["y0"]) * 35 // 100
+        c = max(components((lum > white_cut)[y0:k["y1"] - 3, x0:k["x1"] - 3]),
+                key=lambda c: (c["x1"] - c["x0"] + 1) * (c["y1"] - c["y0"] + 1))
+        box = (x0 + c["x0"], y0 + c["y0"], x0 + c["x1"] + 1, y0 + c["y1"] + 1)
+        blocks.append((box, patterns[i]))
+        noblock[box[1] - 2:box[3] + 3, box[0] - 2:box[2] + 3] = False
+
+    # Crop: the keys and the labels between them, or with full_frame the
+    # whole photo, 1:1 (a photo of just the keyboard, framed as it should be)
+    if layout.get("full_frame"):
+        cx0, cy0, cx1, cy1 = 0, 0, W, H
+    else:
+        cx0, cy0 = max(0, min(k["x0"] for k in keys) - 12), max(0, min(k["y0"] for k in keys) - 12)
+        cx1, cy1 = min(W, max(k["x1"] for k in keys) + 13), min(H, max(k["y1"] for k in keys) + 13)
+    crop = (slice(cy0, cy1), slice(cx0, cx1))
+
+    # The labels on the case: dark print away from the keys (and their
+    # shadows).  Thin strokes print light (2 pixels in the photo), so each
+    # word, found with a loose threshold, is cut 30% of the way from the
+    # case's brightness to its own darkest.
+    nearkey = inkey.copy()
+    for _ in range(6):
+        nearkey = dilate(nearkey)
+    area = np.zeros(lum.shape, bool)
+    area[cy0:cy1, cx0:cx1] = True
+    seeds = (lum < 200) & area & ~nearkey
+    grown = seeds.copy()                        # the letters of a word together
+    for d in range(1, 7):
+        grown[:, d:] |= seeds[:, :-d]
+        grown[:, :-d] |= seeds[:, d:]
+    for d in range(1, 3):
+        grown[d:, :] |= grown[:-d, :]
+    case_level = np.median(lum[area & ~nearkey])
+    label_cut = np.full(lum.shape, -1.0, np.float32)
+    for c in components(grown):
+        w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+        if c["n"] < 40 or h > 40 or h < 6:
+            continue                            # specks, shadows, edges of the label strip
+        sl = (slice(c["y0"], c["y1"] + 1), slice(c["x0"], c["x1"] + 1))
+        low = np.percentile(lum[sl][seeds[sl]], 2)     # its own pixels (its box may reach a key)
+        if low > 140:
+            continue                            # too faint to be print: a key's soft edge
+        label_cut[sl] = case_level - 0.3 * (case_level - low)
+    label_cut[nearkey] = -1
+    labels = (lum < label_cut)
+    for c in components(labels):                # no specks, no flat edges (of the label strip, of shadows)
+        w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+        if c["n"] < 6 or (h <= 3 and w >= 3 * h):
+            for y, x in c["pts"]:
+                labels[y, x] = False
+    near_labels = labels.copy()
+    for _ in range(2):
+        near_labels = dilate(near_labels)
+
+    # a keycap's lit bevel is not a legend: thin slivers along its edges go
+    white_marks = (lum > white_cut) & inkey & noblock
+    for k in keys:
+        sl = (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1))
+        # the case showing at the key's rounded corners: light connected to
+        # the edge of its box (a legend never is)
+        outside = without_edge(lum[sl] > white_cut[k["y0"] + 2, k["x0"] + 2]) ^ (lum[sl] > white_cut[k["y0"] + 2, k["x0"] + 2])
+        m = white_marks[sl] & ~outside
+        h_, w_ = m.shape
+        for c in components(m):
+            w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+            edge = c["x0"] <= 4 or c["y0"] <= 4 or c["x1"] >= w_ - 5 or c["y1"] >= h_ - 5
+            if edge and (min(w, h) <= 3 and max(w, h) >= 2 * min(w, h) or c["n"] < 6):
+                for y, x in c["pts"]:
+                    m[y, x] = False
+        white_marks[sl] = m
+    near_white = white_marks.copy()
+    for _ in range(2):
+        near_white = dilate(near_white)
+
+    # Cut from the photo sharpened (an unsharp mask: the print's edges are
+    # soft in a photo) and enlarged
+    sharp = lum
+    if layout.get("sharpen"):
+        img = Image.fromarray(np.clip(lum, 0, 255).astype(np.uint8))
+        sharp = np.asarray(img.filter(ImageFilter.UnsharpMask(radius=layout["sharpen"], percent=160, threshold=0))).astype(float)
+    L = up(sharp[crop])
+    key_white = (L > upmask(white_cut[crop])) & upmask((near_white & inkey & noblock)[crop])
+    label_ink = (L < upmask(label_cut[crop])) & upmask(near_labels[crop])
+
+    # The case's colour, and the label sticker (whiter and less blue than
+    # the case) as the photo shows them
+    sticker_box = None
+    if layout.get("case_from_scan"):
+        case = hexcolour(rgb[area & ~nearkey & (lum > 200)])
+    if layout.get("sticker"):
+        neutral = (rgb[..., 2] - rgb[..., 0] < 8) & (lum > 240) & area & ~inkey
+        c = max(components(neutral), key=lambda c: c["n"])
+        sticker_box = (c["x0"], c["y0"], c["x1"] + 1, c["y1"] + 1)
+        sticker_colour = hexcolour(rgb[neutral])
+
+    # photo_look: as much as possible as the photo shows it: the keys'
+    # shapes traced (filled: their legends lie on them), the graphics blocks
+    # traced like the rest of the print, every colour the photo's own
+    key_shapes = None
+    if layout.get("photo_look"):
+        filled = np.zeros(lum.shape, bool)
+        for k in keys:
+            sl = (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1))
+            dark = lum[sl] < KEY_EDGE           # the key and its bevel, not its shadow
+            holes = without_edge(~dark)         # the legends inside the key
+            filled[sl] |= dark | holes
+        grown, shrunk = filled.copy(), filled.copy()
+        for _ in range(2):
+            grown, shrunk = dilate(grown), erode(shrunk)
+        key_shapes = ((L < KEY_EDGE) & upmask(grown[crop])) | upmask(shrunk[crop])
+        core = shrunk & ~(lum > white_cut)
+        for _ in range(3):
+            core = erode(core)
+        keycap = hexcolour(rgb[core])
+        white = hexcolour(rgb[white_marks & (lum > white_cut + 20)])
+        black = hexcolour(rgb[labels & (lum < label_cut - 20)])
+
+    out = svg_frame(cx1 - cx0, cy1 - cy0, case, name, layout)
+    if sticker_box:
+        sx0, sy0, sx1, sy1 = sticker_box
+        out.append(f'<rect x="{sx0 - cx0}" y="{sy0 - cy0}" width="{sx1 - sx0}" height="{sy1 - sy0}" '
+                   f'fill="{sticker_colour}"/>')
+    if key_shapes is not None:
+        out.append(potrace(key_shapes, keycap, speck=3))
+    else:
+        for k in keys:
+            out.append(f'<rect x="{k["x0"] - cx0}" y="{k["y0"] - cy0}" width="{k["x1"] - k["x0"] + 1}" '
+                       f'height="{k["y1"] - k["y0"] + 1}" rx="{radius:.1f}" fill="{keycap}"/>')
+    corners = layout.get("corners", 1.1)
+    out.append(potrace(label_ink, black, speck=3, corners=corners))
+    out.append(potrace(key_white, white, speck=3, corners=corners))
     for box, pattern in blocks:
         out.append(block_path(box, pattern, (cx0, cy0), white))
     out.append("</svg>")

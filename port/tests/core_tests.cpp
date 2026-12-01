@@ -600,6 +600,12 @@ static void testKeyboardMap()
         PCAllKeysUp();
         CHECK(eo::SelectMachine(MACHINEZX81), "select ZX81");
         CHECK(Keyboard->zx81kb->Visible && !Keyboard->zx80kb->Visible && !KeyboardFunctions->Visible, "ZX81 keyboard shown");
+        CHECK(eo::SelectMachine(MACHINEACE), "select Jupiter Ace");
+        if (getenv("EO_TEST_DEBUG"))
+                for (TComponent* c : Keyboard->Components)
+                        if (TImage* im = dynamic_cast<TImage*>(c)) if (im->Visible) printf("  visible: %s\n", im->Name.c_str());
+        CHECK(Keyboard->acekb->Visible && !Keyboard->zx81kb->Visible, "Jupiter Ace keyboard shown");
+        CHECK(eo::SelectMachine(MACHINEZX81), "select ZX81 again");
         Form1->KeyboardMap1Click(NULL);
         CHECK(!Keyboard->Visible, "keyboard map closed");
 
@@ -615,6 +621,9 @@ static void testKeyboardMap()
         const std::vector<unsigned char>& ts1500 = Keyboard->ts1500kb->Picture->Bitmap->Data;
         CHECK(ts1500.size() > 1000 && std::string(ts1500.begin(), ts1500.begin() + 4) == "<svg",
               "TS1500 keyboard: the SVG traced from a scan");
+        const std::vector<unsigned char>& ace = Keyboard->acekb->Picture->Bitmap->Data;
+        CHECK(ace.size() > 1000 && std::string(ace.begin(), ace.begin() + 4) == "<svg",
+              "Jupiter Ace keyboard: the SVG traced from a photo");
         CHECK(spec48.size() > 2 && spec48[0] == 'B' && spec48[1] == 'M', "Spectrum 48K keyboard: upstream's bitmap");
 }
 
