@@ -252,15 +252,17 @@ legend as printed (no font), the ZX81 graphics blocks as upstream's exact
 patterns, upstream's colours, and black margins giving it the 505x223
 shape it is stretched to (see `tools/keyboards/README`).  The ZX81 scan
 is of a later membrane (DELETE, ENTER): those two legends are replaced
-by RUBOUT and NEW LINE set from letters printed elsewhere on the scan.  CMake embeds
+by RUBOUT and NEW LINE set from letters printed elsewhere on the scan.
+The same scan makes the ZX81 with ZXpand's picture (`zx81zxpandkb`),
+whose S, G and Z carry the ZXpand's legends (ZXPAND, CONFIG, CAT/COPY).  CMake embeds
 every SVG of that folder and generates a table of them
 (`vector_pictures.cpp`); `UseVectorPictures` (port/forms/forms.cpp) gives
 each keyboard and keypad picture of that name the SVG instead of its
 bitmap, and FormView draws it with wxWidgets' SVG support
 (`wxBitmapBundle::FromSVG`) at the size it is shown, again when that
 changes: sharp at any scale.  Pictures without one keep upstream's bitmap
-with Scale2x; the .dfm is unchanged.  Test: the ZX81 picture is the SVG,
-the Spectrum 48K's upstream's bitmap.
+with Scale2x; the .dfm is unchanged.  Test: the ZX81 pictures (with and
+without ZXpand) are the SVGs, the Spectrum 48K's upstream's bitmap.
 
 Options > Display Settings (F5) is upstream's `Fullscreen.cpp`: the
 resolution list shows the current screen (`EnumDisplaySettings`; the

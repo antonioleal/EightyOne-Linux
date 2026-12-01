@@ -609,6 +609,9 @@ static void testKeyboardMap()
         const std::vector<unsigned char>& spec48 = Keyboard->spec48kb->Picture->Bitmap->Data;
         CHECK(zx81.size() > 1000 && std::string(zx81.begin(), zx81.begin() + 4) == "<svg",
               "ZX81 keyboard: the SVG traced from a scan");
+        const std::vector<unsigned char>& zxpand = Keyboard->zx81zxpandkb->Picture->Bitmap->Data;
+        CHECK(zxpand.size() > 1000 && std::string(zxpand.begin(), zxpand.begin() + 4) == "<svg",
+              "ZX81 with ZXpand keyboard: the SVG (same scan, ZXpand legends)");
         CHECK(spec48.size() > 2 && spec48[0] == 'B' && spec48[1] == 'M', "Spectrum 48K keyboard: upstream's bitmap");
 }
 

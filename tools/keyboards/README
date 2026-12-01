@@ -13,18 +13,21 @@ keyboard, which the program draws sharp at any size:
 NAME is the picture's name in src/Keyboard_.dfm: zx81kb, ts1000kb,
 spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
 
-Done so far: zx81kb (ZX81).
+Done so far: zx81kb (ZX81) and zx81zxpandkb (ZX81 with a ZXpand), both
+from the scan zx81kb.png.
 
 
 Adding a keyboard
 -----------------
 
 1. Scan the keyboard (about 2000 pixels wide or more), straight, and save
-   it as tools/keyboards/scans/NAME.png.  Transparency outside the membrane
-   is fine.
-2. Add NAME to LAYOUTS in kbtrace.py: its number of keys and which keys
-   (in reading order, from 0) carry a ZX81 graphics block (none on most
-   machines).
+   it in tools/keyboards/scans/ as a .png.  Transparency outside the
+   membrane is fine.
+2. Add NAME to LAYOUTS in kbtrace.py: its scan, its number of keys and
+   which keys (in reading order, from 0) carry a ZX81 graphics block (none
+   on most machines).  A variant of a scanned keyboard (another machine's
+   legends on a few keys) needs no scan of its own: give it the same scan
+   and 'relabel' entries, as zx81zxpandkb does.
 3. Run   tools/keyboards/kbtrace.py NAME
    It writes port/resources/keyboards/NAME.svg.  Look at it (Inkscape, a
    web browser) next to the scan.
@@ -60,5 +63,10 @@ What the tracer does
   scan, as high and as bold as a neighbouring legend: still no font.  The
   zx81kb scan is of a later ZX81 membrane, with DELETE and ENTER; they
   become RUBOUT (as high as GRAPHICS) and NEW LINE (as FUNCTION), from
-  the membrane's RUN, POKE, TAB, NEW, LIST and ABS.  --list-words shows
-  the membrane's words with the numbers 'glyphs' uses.
+  the membrane's RUN, POKE, TAB, NEW, LIST and ABS.  zx81zxpandkb adds
+  the ZXpand's legends as upstream's picture has them: ZXPAND over a
+  smaller LPRINT on S, CONFIG over LLIST on G (the scan's own LPRINT and
+  LLIST, scaled), CAT/COPY above Z (its Z from the Z key, its / from V's).
+  Letters taken from bolder or lighter print are thinned or thickened to
+  the weight of the legend they stand beside.  --list-words shows the
+  membrane's words with the numbers 'glyphs' uses.
