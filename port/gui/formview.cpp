@@ -183,6 +183,65 @@ bool IsContainer(TControl* c)
         return As<TGroupBox>(c) || As<TPanel>(c) || As<TToolBar>(c);
 }
 
+// Scale2x (EPX): the picture at twice its size, each pixel made 2x2 and
+// its corners taken from the neighbours where two of them meet diagonally,
+// so pixel art's diagonals and curves stay smooth instead of turning into
+// steps.
+static wxImage Scale2x(const wxImage& src)
+{
+        const int w = src.GetWidth(), h = src.GetHeight();
+        const unsigned char* in = src.GetData();
+        wxImage out(2 * w, 2 * h, false);
+        unsigned char* o = out.GetData();
+        auto px = [&](int x, int y) {
+                x = std::min(std::max(x, 0), w - 1);
+                y = std::min(std::max(y, 0), h - 1);
+                return in + 3 * ((size_t)y * w + x);
+        };
+        auto same = [](const unsigned char* a, const unsigned char* b) {
+                return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+        };
+        for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                        const unsigned char *P = px(x, y), *A = px(x, y - 1), *B = px(x + 1, y),
+                                            *C = px(x - 1, y), *D = px(x, y + 1);
+                        const unsigned char* e[4] = { P, P, P, P };
+                        if (!same(A, D) && !same(C, B))
+                        {
+                                if (same(C, A)) e[0] = A;
+                                if (same(A, B)) e[1] = B;
+                                if (same(D, C)) e[2] = C;
+                                if (same(B, D)) e[3] = D;
+                        }
+                        for (int i = 0; i < 4; i++)
+                                memcpy(o + 3 * ((size_t)(2 * y + i / 2) * 2 * w + 2 * x + i % 2), e[i], 3);
+                }
+        return out;
+}
+
+// A stretched picture from the .dfm at 'size'.  Upstream's (the keyboard
+// maps, F1, and the 128 keypad) are pixel art: a few flat colours drawn
+// at 505x223 with letters 7 pixels high, which plain smooth scaling blurs.
+// Enlarged, they are doubled with Scale2x until at least 1.5 times 'size',
+// then reduced to it by averaging: sharp edges, rounded letters.  The
+// port's PNG pictures ('pixelArt' false) are scaled smoothly.
+static void StretchPicture(wxImage& image, const wxSize& size, bool pixelArt)
+{
+        if (pixelArt && !image.HasAlpha() && size.x > image.GetWidth() * 11 / 10)
+                while (image.GetWidth() * 2 < size.x * 3)
+                        image = Scale2x(image);
+        image.Rescale(size.x, size.y, wxIMAGE_QUALITY_HIGH);
+}
+
+// Whether a picture from the .dfm is one of the port's PNGs (not a .bmp).
+static bool IsPng(const TBitmap* picture)
+{
+        static const unsigned char pngSignature[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
+        return picture && picture->Data.size() >= 8 &&
+               std::equal(pngSignature, pngSignature + 8, picture->Data.begin());
+}
+
 // A button glyph from the .dfm (a Windows .bmp).  As in Delphi, the
 // bottom-left pixel's colour is transparent.
 wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent = true)
@@ -837,7 +896,7 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
                 wxBitmap bmp = GlyphBitmap(im->Picture->Bitmap, 1.0, im->Transparent);
                 if (!bmp.IsOk()) return NULL;
                 wxImage image = bmp.ConvertToImage();
-                if (im->Stretch) image.Rescale(size.x, size.y, wxIMAGE_QUALITY_HIGH);
+                if (im->Stretch) StretchPicture(image, size, !IsPng(im->Picture->Bitmap));
                 else if (scale_ > 1.2)
                         image.Rescale((int)(image.GetWidth() * scale_), (int)(image.GetHeight() * scale_), wxIMAGE_QUALITY_HIGH);
                 if (im->DisplayScale != 1.0)
@@ -1248,7 +1307,7 @@ void FormView::Sync()
                                         if (bmp.IsOk())
                                         {
                                                 wxImage image = bmp.ConvertToImage();
-                                                image.Rescale(sz.x, sz.y, wxIMAGE_QUALITY_HIGH);
+                                                StretchPicture(image, sz, !IsPng(im->Picture->Bitmap));
                                                 sbmp->SetBitmap(wxBitmap(image));
                                                 imageSizes_[c] = sz;
                                         }

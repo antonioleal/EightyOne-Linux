@@ -233,6 +233,16 @@ the form's colour, double-click on pictures (double size) and key events
 for forms that handle them (typing into the keyboard map reaches the
 machine).
 
+The keyboard pictures are upstream's only artwork (505x223 pixel art, 3
+to 13 flat colours, letters 7 pixels high; the KBPics folder of the
+source release holds the same bitmaps), shown at the toolkit's font
+scale and twice that when large.  Smooth scaling blurred them, so
+FormView enlarges a stretched .dfm picture with Scale2x (EPX: each pixel
+doubled, corners rounded where neighbours meet diagonally) until it is
+at least 1.5 times its size, then averages it down: sharp edges and
+smooth letters at any scale.  The port's PNG pictures are still scaled
+smoothly.
+
 Options > Display Settings (F5) is upstream's `Fullscreen.cpp`: the
 resolution list shows the current screen (`EnumDisplaySettings`; the
 port does not switch modes) and Stretch / Letterbox / White Letterbox
