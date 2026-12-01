@@ -164,7 +164,7 @@ build/eightyone-headless --machine zx81 --frames 250 --type "p2+2|" --ppm out.pp
 | `port/forms/`, `port/facade/` | The ported main-window menu handlers, and headers that stand in for upstream ones |
 | `port/host/` | The interface between the emulation core and its front end |
 | `port/tests/` | The regression tests run by `ctest` |
-| `tools/` | Build-time generators. `dfm2cpp.py` turns the forms' .dfm files into C++. |
+| `tools/` | Build-time generators. `dfm2cpp.py` turns the forms' .dfm files into C++. `keyboards/` holds scans of real keyboards and the tracer that turns them into the keyboard map's SVGs (`port/resources/keyboards/`). |
 | `packages/` | Slackware, Debian, Linux Mint and Arch Linux packaging |
 
 [PORTING.md](PORTING.md) describes the port in detail, feature by feature,

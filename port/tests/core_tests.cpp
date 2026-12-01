@@ -602,6 +602,14 @@ static void testKeyboardMap()
         CHECK(Keyboard->zx81kb->Visible && !Keyboard->zx80kb->Visible && !KeyboardFunctions->Visible, "ZX81 keyboard shown");
         Form1->KeyboardMap1Click(NULL);
         CHECK(!Keyboard->Visible, "keyboard map closed");
+
+        // Pictures with a traced SVG (port/resources/keyboards) show it;
+        // the others keep upstream's bitmap.
+        const std::vector<unsigned char>& zx81 = Keyboard->zx81kb->Picture->Bitmap->Data;
+        const std::vector<unsigned char>& spec48 = Keyboard->spec48kb->Picture->Bitmap->Data;
+        CHECK(zx81.size() > 1000 && std::string(zx81.begin(), zx81.begin() + 4) == "<svg",
+              "ZX81 keyboard: the SVG traced from a scan");
+        CHECK(spec48.size() > 2 && spec48[0] == 'B' && spec48[1] == 'M', "Spectrum 48K keyboard: upstream's bitmap");
 }
 
 // File > Save Screenshot (a .bmp of the picture) and Load/Save Memory

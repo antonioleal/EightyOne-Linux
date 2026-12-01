@@ -48,6 +48,7 @@
 #include <wx/dcbuffer.h>
 #include <wx/display.h>
 #include <wx/statbmp.h>
+#include <wx/bmpbndl.h>
 #include <wx/settings.h>
 #ifdef EO_HAVE_GTK3
 #include <gtk/gtk.h>
@@ -242,10 +243,65 @@ static bool IsPng(const TBitmap* picture)
                std::equal(pngSignature, pngSignature + 8, picture->Data.begin());
 }
 
+// Whether a picture is one of the port's SVG drawings (the keyboard maps
+// traced from scans, port/resources/keyboards; forms.cpp puts them in).
+static bool IsSvg(const TBitmap* picture)
+{
+        if (!picture || picture->Data.size() < 5) return false;
+        size_t i = 0;
+        while (i < picture->Data.size() && isspace(picture->Data[i])) i++;
+        return picture->Data.size() - i >= 5 &&
+               (memcmp(&picture->Data[i], "<svg", 4) == 0 || memcmp(&picture->Data[i], "<?xml", 5) == 0);
+}
+
+// An SVG picture drawn at 'size' (wxWidgets' SVG support): sharp at any
+// size, so it is drawn again whenever the size changes.
+static wxImage SvgImage(const TBitmap* picture, const wxSize& size)
+{
+        std::string svg(picture->Data.begin(), picture->Data.end());
+        wxBitmapBundle bundle = wxBitmapBundle::FromSVG(svg.c_str(), size);
+        if (!bundle.IsOk()) return wxImage();
+        return bundle.GetBitmap(size).ConvertToImage();
+}
+
+// An SVG's own size: its root element's width and height (pixels).
+static wxSize SvgSize(const TBitmap* picture)
+{
+        std::string svg(picture->Data.begin(), picture->Data.end());
+        size_t root = svg.find("<svg"), end = svg.find('>', root);
+        auto attr = [&](const char* name) {
+                size_t at = svg.find(std::string(" ") + name + "=\"", root);
+                return at < end ? atoi(svg.c_str() + at + strlen(name) + 3) : 0;
+        };
+        return wxSize(attr("width"), attr("height"));
+}
+
+wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent);
+
+// A stretched picture (TImage::Stretch) at 'size': an SVG drawn at that
+// size, a bitmap or PNG scaled to it (StretchPicture).
+static wxImage StretchedImage(const TBitmap* picture, const wxSize& size, bool transparent)
+{
+        if (IsSvg(picture)) return SvgImage(picture, size);
+        wxBitmap bmp = GlyphBitmap(picture, 1.0, transparent);
+        if (!bmp.IsOk()) return wxImage();
+        wxImage image = bmp.ConvertToImage();
+        StretchPicture(image, size, !IsPng(picture));
+        return image;
+}
+
 // A button glyph from the .dfm (a Windows .bmp).  As in Delphi, the
 // bottom-left pixel's colour is transparent.
 wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent = true)
 {
+        // One of the port's SVG drawings: at its own size times 'scale'.
+        if (IsSvg(glyph))
+        {
+                wxSize sz = SvgSize(glyph);
+                if (sz.x <= 0 || sz.y <= 0) return wxNullBitmap;
+                wxImage image = SvgImage(glyph, wxSize((int)(sz.x * scale), (int)(sz.y * scale)));
+                return image.IsOk() ? wxBitmap(image) : wxNullBitmap;
+        }
         if (!glyph || glyph->Data.size() < 54) return wxNullBitmap;
 
         // A PNG (the port's own pictures): its alpha channel is the mask.
@@ -893,12 +949,17 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
                         else imageVersions_[c] = 0;
                         return sbmp;
                 }
-                wxBitmap bmp = GlyphBitmap(im->Picture->Bitmap, 1.0, im->Transparent);
-                if (!bmp.IsOk()) return NULL;
-                wxImage image = bmp.ConvertToImage();
-                if (im->Stretch) StretchPicture(image, size, !IsPng(im->Picture->Bitmap));
-                else if (scale_ > 1.2)
-                        image.Rescale((int)(image.GetWidth() * scale_), (int)(image.GetHeight() * scale_), wxIMAGE_QUALITY_HIGH);
+                wxImage image;
+                if (im->Stretch)
+                        image = StretchedImage(im->Picture->Bitmap, size, im->Transparent);
+                else
+                {
+                        wxBitmap bmp = GlyphBitmap(im->Picture->Bitmap, 1.0, im->Transparent);
+                        if (bmp.IsOk()) image = bmp.ConvertToImage();
+                        if (image.IsOk() && scale_ > 1.2)
+                                image.Rescale((int)(image.GetWidth() * scale_), (int)(image.GetHeight() * scale_), wxIMAGE_QUALITY_HIGH);
+                }
+                if (!image.IsOk()) return NULL;
                 if (im->DisplayScale != 1.0)
                 {
                         wxSize full(image.GetWidth(), image.GetHeight());
@@ -1303,11 +1364,9 @@ void FormView::Sync()
                                 wxStaticBitmap* sbmp = wxDynamicCast(w, wxStaticBitmap);
                                 if (im && im->Stretch && sbmp && imageSizes_[c] != sz)
                                 {
-                                        wxBitmap bmp = GlyphBitmap(im->Picture->Bitmap, 1.0, im->Transparent);
-                                        if (bmp.IsOk())
+                                        wxImage image = StretchedImage(im->Picture->Bitmap, sz, im->Transparent);
+                                        if (image.IsOk())
                                         {
-                                                wxImage image = bmp.ConvertToImage();
-                                                StretchPicture(image, sz, !IsPng(im->Picture->Bitmap));
                                                 sbmp->SetBitmap(wxBitmap(image));
                                                 imageSizes_[c] = sz;
                                         }

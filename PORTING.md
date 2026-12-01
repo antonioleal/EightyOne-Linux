@@ -102,6 +102,7 @@ port/headless/       command-line runner
 port/tests/          CTest regression tests
 tools/fix-includes.py        include rewriter (case + '\' → '/')
 tools/dfm2cpp.py             .dfm (text or binary) → C++ that creates a form's controls
+tools/keyboards/             keyboard scans and kbtrace.py → port/resources/keyboards/*.svg
 build/forms/                 generated form code and build copies of HW_.cpp, kb_.cpp
 ```
 
@@ -242,6 +243,24 @@ doubled, corners rounded where neighbours meet diagonally) until it is
 at least 1.5 times its size, then averages it down: sharp edges and
 smooth letters at any scale.  The port's PNG pictures are still scaled
 smoothly.
+
+A keyboard can also be replaced by a vector drawing traced from a scan of
+the real one (done: the ZX81, `zx81kb`).  `tools/keyboards/kbtrace.py NAME`
+traces `tools/keyboards/scans/NAME.png` with potrace into
+`port/resources/keyboards/NAME.svg`: clean keys where the scan's are, every
+legend as printed (no font), the ZX81 graphics blocks as upstream's exact
+patterns, upstream's colours, and black margins giving it the 505x223
+shape it is stretched to (see `tools/keyboards/README`).  The ZX81 scan
+is of a later membrane (DELETE, ENTER): those two legends are replaced
+by RUBOUT and NEW LINE set from letters printed elsewhere on the scan.  CMake embeds
+every SVG of that folder and generates a table of them
+(`vector_pictures.cpp`); `UseVectorPictures` (port/forms/forms.cpp) gives
+each keyboard and keypad picture of that name the SVG instead of its
+bitmap, and FormView draws it with wxWidgets' SVG support
+(`wxBitmapBundle::FromSVG`) at the size it is shown, again when that
+changes: sharp at any scale.  Pictures without one keep upstream's bitmap
+with Scale2x; the .dfm is unchanged.  Test: the ZX81 picture is the SVG,
+the Spectrum 48K's upstream's bitmap.
 
 Options > Display Settings (F5) is upstream's `Fullscreen.cpp`: the
 resolution list shows the current screen (`EnumDisplaySettings`; the
