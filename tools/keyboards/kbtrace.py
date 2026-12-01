@@ -4,7 +4,7 @@
 Usage: tools/keyboards/kbtrace.py NAME [--scan-colours]
 
 NAME is the picture's name in src/Keyboard_.dfm (zx81kb, ts1000kb ...).
-Reads the scan LAYOUTS names for it (tools/keyboards/scans/SCAN.png; one
+Reads the scan LAYOUTS names for it (in tools/keyboards/scans; one
 scan can make several pictures) and writes
 port/resources/keyboards/NAME.svg, which the program then shows instead
 of upstream's 505x223 bitmap (see PORTING.md, "Keyboard map").
@@ -43,7 +43,7 @@ from PIL import Image
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
-# Per picture: the scan it is traced from (tools/keyboards/scans/SCAN.png),
+# Per picture: the scan it is traced from (a file in tools/keyboards/scans),
 # its key count (a check on the scan) and, in reading order, the keys that
 # carry a graphics block.  Add an entry for a new keyboard.
 #
@@ -67,7 +67,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 # key) its big character, ("red", key) its red legend.  So new legends
 # match the print without a font.
 ZX81 = dict(
-    scan="zx81kb", keys=40,
+    scan="zx81kb.png", keys=40,
     graphic_keys=set(range(0, 8)) | set(range(10, 16)) | set(range(20, 26)),
     # The scan is of a later ZX81 membrane (DELETE, ENTER); the ZX81 has
     # RUBOUT and NEW LINE.
@@ -93,6 +93,16 @@ ZX81 = dict(
             "/": ("red", 34)})                                          # the V key's
 LAYOUTS = {
     "zx81kb": ZX81,
+    # The Timex Sinclair 1500: dark keycaps with white legends in light
+    # tiles, their words above and below, on a grey plate (style "tiles").
+    # The layout (tiles, keycaps) comes from a flat scan; the keycaps'
+    # characters and legends from a sharper photo ('legends'), each key's
+    # placed on our keycap at one scale, so they keep their proportions.
+    "ts1500kb": dict(scan="ts1500kb.jpg", style="tiles", keys=40, graphic_keys=ZX81["graphic_keys"],
+                     legends="actual-TS1500.png", legends_tile_level=190,
+                     # its black print traces wobbly at this size: upstream's
+                     # pixel font instead
+                     pixel_black=True),
     # The ZX81 with a ZXpand: its keys' new legends (upstream's picture):
     # S ZXPAND over LPRINT, G CONFIG over LLIST, CAT/COPY above Z.
     "zx81zxpandkb": dict(ZX81, relabel=ZX81["relabel"] + [
@@ -166,13 +176,13 @@ def upmask(m):
     return np.repeat(np.repeat(m, Z, axis=0), Z, axis=1)
 
 
-def potrace(mask, colour):
+def potrace(mask, colour, speck=12):
     """Traces boolean 'mask' (True = ink, Z times the scan's size); its SVG
-    paths in scan pixels."""
+    paths in scan pixels.  Specks of up to 'speck' scan pixels are dropped."""
     with tempfile.TemporaryDirectory() as d:
         src, dst = os.path.join(d, "m.pbm"), os.path.join(d, "m.svg")
         Image.fromarray(~mask).convert("1").save(src)          # PBM: black = set
-        subprocess.run(["potrace", "-s", "-r", "72", "-t", str(12 * Z * Z), "-a", "1.1", "-O", "0.6",
+        subprocess.run(["potrace", "-s", "-r", "72", "-t", str(speck * Z * Z), "-a", "1.1", "-O", "0.6",
                         "-C", colour, "-o", dst, src], check=True)
         with open(dst) as f:
             svg = f.read()
@@ -341,6 +351,12 @@ def relabel(rl, keys, masks, src, wordboxes, glyphs, origin):
         top += lh + gap
 
 
+def background(vw, vh, pad, colour):
+    """The picture's background: a little larger than the picture, as
+    wxWidgets' SVG drawing can fall a pixel short of the box it fills."""
+    return f'<rect x="-4" y="{-pad - 4:.1f}" width="{vw + 8}" height="{vh + 8:.1f}" fill="{colour}"/>'
+
+
 def hexcolour(pixels):
     """The median colour of 'pixels' (N x 3) as #rrggbb."""
     return "#%02x%02x%02x" % tuple(int(v) for v in np.median(pixels, axis=0))
@@ -389,7 +405,9 @@ def trace(name, scan_colours=False):
     layout = LAYOUTS.get(name)
     if layout is None:
         sys.exit(f"{name}: no layout in LAYOUTS (kbtrace.py): add one")
-    a = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"] + ".png")).convert("RGBA"))
+    if layout.get("style") == "tiles":
+        return trace_tiles(name, layout)
+    a = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGBA"))
     rgb, alpha = a[..., :3].astype(int), a[..., 3].astype(int)
     lum = rgb.mean(axis=2)
     redness = rgb[..., 0] - (rgb[..., 1] + rgb[..., 2]) / 2
@@ -505,8 +523,8 @@ def trace(name, scan_colours=False):
     pad = (vh - ch) / 2
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {-pad:.1f} {vw} {vh:.1f}" '
            f'width="{vw}" height="{vh:.0f}">',
-           f"<!-- {name}: traced from tools/keyboards/scans/{layout['scan']}.png by tools/keyboards/kbtrace.py -->",
-           f'<rect y="{-pad:.1f}" width="{vw}" height="{vh:.1f}" fill="{c_bg}"/>']
+           f"<!-- {name}: traced from tools/keyboards/scans/{layout['scan']} by tools/keyboards/kbtrace.py -->",
+           background(vw, vh, pad, c_bg)]
     for k in keys:
         x = (k["x0"] + k["x1"] + 1) / 2 - kw / 2 - cx0
         y = (k["y0"] + k["y1"] + 1) / 2 - kh / 2 - cy0
@@ -531,6 +549,326 @@ def trace(name, scan_colours=False):
                 else:
                     x += 1
         out.append(f'<path d="{"".join(d)}" fill="{c_ink}"/>')
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------ tiles style
+
+def reading_order(items):
+    """Regions (dicts with x0, y0, x1, y1) in reading order: rows by their
+    centres' height (a new row where the centres jump by more than half a
+    region's height), left to right in each."""
+    items = sorted(items, key=lambda c: c["y0"] + c["y1"])
+    half = np.median([c["y1"] - c["y0"] for c in items]) / 2
+    rows, last = [], None
+    for c in items:
+        centre = (c["y0"] + c["y1"]) / 2
+        if last is None or centre - last > half:
+            rows.append([])
+        rows[-1].append(c)
+        last = centre
+    return [c for row in rows for c in sorted(row, key=lambda c: c["x0"])]
+
+
+def upstream_tile_blocks(a, graphic_keys, keycap_colour):
+    """The graphics blocks of an upstream "tiles" picture 'a': {key index:
+    white pattern}.  Keycaps are its large regions of 'keycap_colour' in
+    reading order; a block is the largest white region in a keycap's
+    lower right, with all white inside its box."""
+    cap = np.all(a == keycap_colour, axis=2)
+    white = np.all(a == (255, 255, 255), axis=2)
+    keys = reading_order([c for c in components(cap) if c["n"] > 300])
+    blocks = {}
+    for i in graphic_keys:
+        k = keys[i]
+        x0, y0 = (k["x0"] + k["x1"]) // 2, (k["y0"] + k["y1"]) // 2
+        w = white[y0:k["y1"] + 1, x0:k["x1"] + 1]
+        c = max(components(w), key=lambda c: (c["x1"] - c["x0"] + 1) * (c["y1"] - c["y0"] + 1))
+        blocks[i] = w[c["y0"]:c["y1"] + 1, c["x0"]:c["x1"] + 1]
+    return blocks
+
+
+def block_path(box, pattern, origin, colour):
+    """'pattern' (boolean) scaled into 'box' (scan pixels) as one SVG path:
+    separate rectangles would show seams."""
+    gx0, gy0, gx1, gy1 = box
+    ox, oy = origin
+    ph, pw = pattern.shape
+    sx, sy = (gx1 - gx0) / pw, (gy1 - gy0) / ph
+    d = []
+    for y in range(ph):
+        x = 0
+        while x < pw:
+            if pattern[y, x]:
+                s0 = x
+                while x < pw and pattern[y, x]:
+                    x += 1
+                d.append(f"M{gx0 - ox + s0 * sx:.2f},{gy0 - oy + y * sy:.2f}h{(x - s0) * sx:.2f}"
+                         f"v{sy:.2f}h{-(x - s0) * sx:.2f}z")
+            else:
+                x += 1
+    return f'<path d="{"".join(d)}" fill="{colour}"/>'
+
+
+def find_tiles(lum, expected, tile_level, name):
+    """The tiles of a "tiles" keyboard picture (regions lighter than
+    'tile_level') in reading order, and in each its keycap: the largest
+    dark region, opened (shrunk, then grown back) so that words close to the
+    keycap's shadow (BREAK above SPACE) do not join it."""
+    tiles = reading_order([c for c in components(lum > tile_level)
+                           if c["n"] > 1500 and c["x1"] - c["x0"] > 50 and c["y1"] - c["y0"] > 50])
+    if len(tiles) != expected:
+        sys.exit(f"{name}: {len(tiles)} tiles found, {expected} expected")
+    caps = []
+    for t in tiles:
+        sub = lum[t["y0"]:t["y1"] + 1, t["x0"]:t["x1"] + 1] < 160
+        for _ in range(3):
+            sub = erode(sub)
+        c = max(components(sub), key=lambda c: c["n"])
+        caps.append(dict(x0=t["x0"] + c["x0"] - 3, y0=t["y0"] + c["y0"] - 3,
+                         x1=t["x0"] + c["x1"] + 3, y1=t["y0"] + c["y1"] + 3))
+    return tiles, caps
+
+
+def keycap_face(lum, cap):
+    """The top face of a photographed keycap (x0, y0, x1, y1): its rows and
+    columns at the face's brightness, without the shadowed sides and the
+    lower lip the camera sees."""
+    sub = lum[cap["y0"]:cap["y1"] + 1, cap["x0"]:cap["x1"] + 1]
+    level = np.median(sub) - 12
+    def run(medians):
+        # from the first to the last row (column) at the face's level: rows
+        # across a legend are darker, but inside the face
+        at = np.nonzero(np.asarray(medians) >= level)[0]
+        return at[0], at[-1] + 1
+    r0, r1 = run(np.median(sub, axis=1))
+    c0, c1 = run(np.median(sub, axis=0))
+    return cap["x0"] + c0, cap["y0"] + r0, cap["x0"] + c1 - 1, cap["y0"] + r1 - 1
+
+
+def photo_legends(layout, caps, origin, guide, white):
+    """The keycaps' light print (their characters, GRAPHICS, SPACE ...)
+    traced from the photo layout["legends"], each key's put on our keycap
+    'caps' (scan pixels; 'origin' the crop's corner) at one scale and
+    centred, keeping its proportions.  A mark is kept where the scan's own
+    light print ('guide', scan pixels) has one: worn legends and glare on
+    the photographed keys are left out.  (Its dark print is worn and its
+    keycaps' shading gets in the way: that comes from the scan.)"""
+    rgb = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["legends"])).convert("RGB")).astype(int)
+    lum = rgb.mean(axis=2)
+    _, pcaps = find_tiles(lum, layout["keys"], layout["legends_tile_level"], layout["legends"])
+    out = []
+    for i, (cap, pcap) in enumerate(zip(caps, pcaps)):
+        fx0, fy0, fx1, fy1 = keycap_face(lum, pcap)
+        fx0, fy0, fx1, fy1 = fx0 + 2, fy0 + 2, fx1 - 2, fy1 - 2     # inside its edges
+        face = lum[fy0:fy1 + 1, fx0:fx1 + 1]
+        med, low, high = np.median(face), np.percentile(face, 0.3), np.percentile(face, 99.7)
+        light_cut, dark_cut = med + max(30, 0.4 * (high - med)), med - max(30, 0.5 * (med - low))
+
+        # onto our keycap: one scale, centred
+        fw, fh = fx1 - fx0 + 1, fy1 - fy0 + 1
+        cw, ch = cap["x1"] - cap["x0"] + 1, cap["y1"] - cap["y0"] + 1
+        sc = min(cw / fw, ch / fh)
+        tx = (cap["x0"] + cap["x1"] + 1) / 2 - origin[0] - sc * fw / 2
+        ty = (cap["y0"] + cap["y1"] + 1) / 2 - origin[1] - sc * fh / 2
+
+        # the light marks the scan has too (where they land on our keycap);
+        # not a graphics key's block (the largest light region in the face's
+        # lower right): upstream's exact pattern is drawn there
+        light = face > light_cut
+        notblock = np.ones(face.shape, bool)
+        if i in layout["graphic_keys"]:
+            hy, hx = face.shape[0] // 2, face.shape[1] // 2
+            c = max(components(light[hy:, hx:]), key=lambda c: (c["x1"] - c["x0"] + 1) * (c["y1"] - c["y0"] + 1))
+            notblock[max(0, hy + c["y0"] - 3):hy + c["y1"] + 4, max(0, hx + c["x0"] - 3):hx + c["x1"] + 4] = False
+        light &= notblock
+        keep = np.zeros(face.shape, bool)
+        for c in components(light):
+            # the box it lands in on the scan, with a margin: the photo and
+            # the scan do not line up exactly
+            gx0 = int(origin[0] + tx + sc * c["x0"]) - 3
+            gy0 = int(origin[1] + ty + sc * c["y0"]) - 3
+            gx1 = int(origin[0] + tx + sc * (c["x1"] + 1)) + 4
+            gy1 = int(origin[1] + ty + sc * (c["y1"] + 1)) + 4
+            glare = (c["x0"] <= 1 or c["y0"] <= 1 or c["x1"] >= face.shape[1] - 2
+                     or c["y1"] >= face.shape[0] - 2) and c["n"] < 40     # at the keycap's edge
+            if c["n"] >= 4 and not glare and guide[max(0, gy0):gy1, max(0, gx0):gx1].any():
+                for y, x in c["pts"]:
+                    keep[y, x] = True
+        for _ in range(2):
+            keep = dilate(keep)
+        light_mask = (up(face) > light_cut) & upmask(keep & notblock)
+
+        g = f'<g transform="translate({tx:.2f},{ty:.2f}) scale({sc:.5f})">'
+        out.append(g + potrace(light_mask, white, speck=3) + "</g>")
+    return out
+
+
+def upstream_black_groups(a):
+    """The black print of an upstream "tiles" picture 'a', per key in
+    reading order: {"above": mask, "below": mask, "cap": mask}, each the
+    pixels of the word above the keycap, below it and on it, cropped to
+    their box (missing where there is none)."""
+    black = a.mean(axis=2) < 60
+    tiles = reading_order([c for c in components(np.all(a == (211, 209, 209), axis=2)) if c["n"] > 200])
+    caps = reading_order([c for c in components(np.all(a == (145, 143, 143), axis=2)) if c["n"] > 200])
+    groups = []
+    for t, k in zip(tiles, caps):
+        g = {}
+        parts = {"above": (slice(t["y0"], k["y0"]), slice(t["x0"], t["x1"] + 1)),
+                 "below": (slice(k["y1"] + 1, t["y1"] + 1), slice(t["x0"], t["x1"] + 1)),
+                 "cap": (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1))}
+        for part, sl in parts.items():
+            m = black[sl]
+            b = bbox(m)
+            if b:
+                g[part] = m[b[1]:b[3] + 1, b[0]:b[2] + 1]
+        groups.append(g)
+    return groups
+
+
+def pixel_black(name, tiles, caps, tile_ink, cap_ink, origin, colour):
+    """The black print in upstream's pixel font: each word above, below
+    and on a keycap drawn as squares, as high as what the scan shows there
+    (and not much wider) ('tile_ink', 'cap_ink': scan-pixel masks) and centred on
+    it.  Straight strokes, readable at any size.  Upstream's words are all
+    one size, so each kind (tile words, keycap legends) is kept at most a
+    little above its usual scale: a box swollen by shading does not swell
+    the word."""
+    placed = []                                 # (kind, pattern, box, fitting scale)
+    for t, k, g in zip(tiles, caps, upstream_black_groups(upstream_picture(name))):
+        regions = {"above": (slice(t["y0"], k["y0"] - 2), slice(t["x0"], t["x1"] + 1), tile_ink),
+                   "below": (slice(k["y1"] + 3, t["y1"] + 1), slice(t["x0"], t["x1"] + 1), tile_ink),
+                   "cap": (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1), cap_ink)}
+        for part, pattern in g.items():
+            ys, xs, ink = regions[part]
+            b = bbox(ink[ys, xs])
+            if b is None:
+                continue                        # nothing traced there: no place to put it
+            box = (b[0] + xs.start, b[1] + ys.start, b[2] + xs.start + 1, b[3] + ys.start + 1)
+            # as high as it, and not much wider (traced thin strokes make
+            # narrow symbols' boxes narrower than the pixel font's)
+            fit = min((box[3] - box[1]) / pattern.shape[0], 1.6 * (box[2] - box[0]) / pattern.shape[1])
+            placed.append(("cap" if part == "cap" else "tile", pattern, box, fit))
+    usual = {kind: np.median([f for k_, _, _, f in placed if k_ == kind]) for kind in ("tile", "cap")}
+    out = []
+    for kind, pattern, (x0, y0, x1, y1), fit in placed:
+        s = min(fit, usual[kind] * 1.15)        # square pixels
+        w, h = pattern.shape[1] * s, pattern.shape[0] * s
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        out.append(block_path((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), pattern, origin, colour))
+    return out
+
+
+def trace_tiles(name, layout):
+    """Picture NAME of a keyboard with keycaps in tiles (the TS1500): the
+    SVG's text.  Tiles and keycaps are drawn clean where the scan's are;
+    the tiles' dark words, the keycaps' white legends and their black marks
+    (arrows, the Q's quotes) are traced; graphics blocks are upstream's."""
+    plate, tile, keycap, white, black = "#7b7b7b", "#d3d1d1", "#918f8f", "#ffffff", "#000000"   # upstream's
+    rgb = np.asarray(Image.open(os.path.join(ROOT, "tools", "keyboards", "scans", layout["scan"])).convert("RGB")).astype(int)
+    lum = rgb.mean(axis=2)
+    H, W = lum.shape
+
+    tiles, caps = find_tiles(lum, layout["keys"], 160, name)
+
+    # Each tile and keycap gets its own cuts: thin strokes print (or are
+    # photographed) fainter than thick ones, and the light varies.
+    intile = np.zeros(lum.shape, bool)          # the tiles' faces, away from their edges
+    incap = np.zeros(lum.shape, bool)           # the keycaps' faces, away from their edges
+    nearcap = np.zeros(lum.shape, bool)         # a keycap and its shadow
+    dark_cut = np.full(lum.shape, -1.0, np.float32)     # tile words: darker than this
+    white_cut = np.full(lum.shape, 1e9, np.float32)     # keycap legends: lighter than this
+    black_cut = np.full(lum.shape, -1.0, np.float32)    # keycap marks: darker than this
+    for t, k in zip(tiles, caps):
+        intile[t["y0"] + 3:t["y1"] - 2, t["x0"] + 3:t["x1"] - 2] = True
+        incap[k["y0"] + 5:k["y1"] - 4, k["x0"] + 5:k["x1"] - 4] = True
+        nearcap[k["y0"] - 2:k["y1"] + 3, k["x0"] - 2:k["x1"] + 3] = True
+    for t, k in zip(tiles, caps):
+        tsl = (slice(t["y0"], t["y1"] + 1), slice(t["x0"], t["x1"] + 1))
+        face = lum[tsl][(intile & ~nearcap)[tsl]]
+        med, low = np.median(face), np.percentile(face, 0.5)
+        dark_cut[tsl] = med - max(30, 0.45 * (med - low))
+        csl = (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1))
+        face = lum[csl][incap[csl]]
+        med, low, high = np.median(face), np.percentile(face, 0.3), np.percentile(face, 99.7)
+        white_cut[csl] = med + max(30, 0.4 * (high - med))
+        black_cut[csl] = med - max(30, 0.5 * (med - low))
+    # a keycap's shadowed sides are not marks (the arrows beside them are)
+    marks = (lum < black_cut) & incap
+    for k in caps:
+        csl = (slice(k["y0"], k["y1"] + 1), slice(k["x0"], k["x1"] + 1))
+        m = marks[csl]
+        # first the shadow itself: columns and rows dark for over half the
+        # keycap (an arrow beside it would otherwise join it)
+        m[:, m.sum(axis=0) > (k["y1"] - k["y0"]) * 0.5] = False
+        m[m.sum(axis=1) > (k["x1"] - k["x0"]) * 0.5, :] = False
+        for c in components(m):
+            # what is left of the shadow: long slivers along the edges (not
+            # letters, which can sit as close)
+            w, h = c["x1"] - c["x0"] + 1, c["y1"] - c["y0"] + 1
+            at_side = c["x0"] <= 10 or c["x1"] >= m.shape[1] - 11
+            side = at_side and w < 6 and h >= 2 * w + 2
+            flat = (c["y0"] <= 10 or c["y1"] >= m.shape[0] - 11) and h < 5 and w >= m.shape[1] * 0.3
+            speck = at_side and c["n"] < 14             # its broken bits
+            if side or flat or speck:
+                for y, x in c["pts"]:
+                    m[y, x] = False
+        marks[csl] = m
+
+    # Graphics blocks: the largest light region in a keycap's lower right.
+    patterns = upstream_tile_blocks(upstream_picture(name), layout["graphic_keys"], (145, 143, 143))
+    blocks, noblock = [], np.ones(lum.shape, bool)
+    for i in sorted(layout["graphic_keys"]):
+        k = caps[i]
+        x0, y0 = (k["x0"] + k["x1"]) // 2, (k["y0"] + k["y1"]) // 2
+        c = max(components((lum > 170)[y0:k["y1"] - 3, x0:k["x1"] - 3]),
+                key=lambda c: (c["x1"] - c["x0"] + 1) * (c["y1"] - c["y0"] + 1))
+        box = (x0 + c["x0"], y0 + c["y0"], x0 + c["x1"] + 1, y0 + c["y1"] + 1)
+        blocks.append((box, patterns[i]))
+        noblock[box[1] - 2:box[3] + 2, box[0] - 2:box[2] + 2] = False
+
+    # Crop: the tiles and a little of the plate.
+    cx0, cy0 = max(0, min(t["x0"] for t in tiles) - 6), max(0, min(t["y0"] for t in tiles) - 6)
+    cx1, cy1 = min(W, max(t["x1"] for t in tiles) + 7), min(H, max(t["y1"] for t in tiles) + 7)
+    crop = (slice(cy0, cy1), slice(cx0, cx1))
+    L = up(lum[crop])
+    tile_ink = (L < upmask(dark_cut[crop])) & upmask((intile & ~nearcap)[crop])
+    cap_white = (L > upmask(white_cut[crop])) & upmask((incap & noblock)[crop])
+    near_marks = marks.copy()                   # the marks, cut finely from the enlarged scan
+    for _ in range(2):
+        near_marks = dilate(near_marks)
+    cap_black = (L < upmask(black_cut[crop])) & upmask((near_marks & incap & noblock)[crop])
+
+    vw, ch = cx1 - cx0, cy1 - cy0
+    vh = max(ch, vw * 223 / 505)                # upstream's picture shape
+    pad = (vh - ch) / 2
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 {-pad:.1f} {vw} {vh:.1f}" '
+           f'width="{vw}" height="{vh:.0f}">',
+           f"<!-- {name}: traced from tools/keyboards/scans/{layout['scan']} by tools/keyboards/kbtrace.py -->",
+           background(vw, vh, pad, plate)]
+    for t in tiles:
+        out.append(f'<rect x="{t["x0"] - cx0}" y="{t["y0"] - cy0}" width="{t["x1"] - t["x0"] + 1}" '
+                   f'height="{t["y1"] - t["y0"] + 1}" rx="2" fill="{tile}"/>')
+    for k in caps:
+        out.append(f'<rect x="{k["x0"] - cx0}" y="{k["y0"] - cy0}" width="{k["x1"] - k["x0"] + 1}" '
+                   f'height="{k["y1"] - k["y0"] + 1}" rx="5" fill="{keycap}"/>')
+    if not layout.get("pixel_black"):
+        out.append(potrace(tile_ink, black, speck=3))     # a small scan: the dots of : and ; are tiny
+    if layout.get("legends"):                   # light print from a sharper photo
+        guide = (lum > white_cut) & incap & noblock
+        out += photo_legends(layout, caps, (cx0, cy0), guide, white)
+    else:
+        out.append(potrace(cap_white, white, speck=3))
+    if layout.get("pixel_black"):              # the black print in upstream's pixel font
+        out += pixel_black(name, tiles, caps, (lum < dark_cut) & intile & ~nearcap,
+                           (lum < black_cut) & marks & incap & noblock,
+                           (cx0, cy0), black)
+    else:
+        out.append(potrace(cap_black, black, speck=3))
+    for box, pattern in blocks:
+        out.append(block_path(box, pattern, (cx0, cy0), white))
     out.append("</svg>")
     return "\n".join(out) + "\n"
 

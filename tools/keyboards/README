@@ -14,7 +14,8 @@ NAME is the picture's name in src/Keyboard_.dfm: zx81kb, ts1000kb,
 spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
 
 Done so far: zx81kb (ZX81) and zx81zxpandkb (ZX81 with a ZXpand), both
-from the scan zx81kb.png.
+from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500), from ts1500kb.jpg
+and the photo actual-TS1500.png.
 
 
 Adding a keyboard
@@ -41,6 +42,10 @@ the SVGs: they are kept in git, and building the program needs none of it.
 
 What the tracer does
 --------------------
+
+Two styles of keyboard: the ZX81's membrane (light keys on a dark
+membrane, the default) and "tiles" (the TS1500: dark keycaps in light
+tiles on a grey plate, style="tiles" in LAYOUTS).  For the membrane:
 
 - Finds the keys (the large light regions) and draws clean rounded
   rectangles there, without the scan's texture or soft edges.
@@ -70,3 +75,31 @@ What the tracer does
   Letters taken from bolder or lighter print are thinned or thickened to
   the weight of the legend they stand beside.  --list-words shows the
   membrane's words with the numbers 'glyphs' uses.
+
+For tiles: the tiles and the keycaps in them are drawn clean where the
+scan's are; three layers are traced, each tile and keycap cut at its own
+brightness: the dark words on the tiles, the white characters on the
+keycaps and their dark legends and marks (EDIT, the arrows on 5-8).  A
+keycap's shadowed sides are told from marks by their shape (long
+columns and rows, then slivers and specks along the edges).  Graphics
+blocks are upstream's, colours upstream's (greys, white, black).  The
+ts1500kb scan is small (1082 pixels wide, legends about 8 pixels high),
+so it keeps specks down to 3 pixels: the dots of : and ;.
+
+A sharper photo can give the keycaps' light print (LAYOUTS: 'legends'):
+for ts1500kb, actual-TS1500.png gives the characters and GRAPHICS,
+DELETE, ENTER, FUNCTION, SHIFT, SPACE their real shapes.  Each keycap's
+top face is found in the photo (without the sides and lip the camera
+sees), its light print traced and put on our keycap at one scale,
+centred, so it keeps its proportions.  A mark is kept only where the
+scan has light print too, which leaves out the photo's glare and worn
+legends.  The photo's dark legends are worn and its keycaps' shading
+gets in the way, so they are not used.
+
+The black print (the words on the tiles, the keycaps' dark legends) of a
+small scan traces wobbly, 8 pixels high.  With pixel_black=True it is
+drawn in upstream's pixel font instead: each word's pixels in upstream's
+picture, as exact squares (straight strokes, readable at any size), as
+high as the word traced from the scan there and centred on it.  Upstream's
+words are all one size, so a word is kept near the usual scale of its
+kind: a box swollen by shading does not swell it.
