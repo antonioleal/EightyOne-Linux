@@ -317,6 +317,11 @@ if(EO_BUILD_GUI)
     ${PORT}/gui/crashhandler.cpp
     ${PORT}/gui/appicon.cpp
     ${PORT}/gui/gamepads.cpp)
+  if(APPLE)
+    # Objective-C++: Cocoa details wxWidgets leaves out.
+    enable_language(OBJCXX)
+    target_sources(eightyone PRIVATE ${PORT}/gui/macchoice.mm)
+  endif()
   # Function names in crash reports (crashhandler.cpp).
   set_target_properties(eightyone PROPERTIES ENABLE_EXPORTS ON)
   # The form view works directly on the headless VCL controls: it alone sees

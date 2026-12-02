@@ -60,6 +60,9 @@
 #include "vcl_model.h"
 #include "main_.h"
 #include "keymap.h"
+#ifdef __WXOSX__
+#include "macchoice.h"
+#endif
 
 namespace {
 
@@ -943,6 +946,9 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
                                 combo->ItemIndex = w->GetSelection();
                                 combo->Change();
                                 AfterUserAction();
+#ifdef __WXOSX__
+                                SyncChoiceTicks(w);
+#endif
                         });
                         return w;
                 }
@@ -1334,6 +1340,9 @@ void FormView::Sync()
                         for (int i = 0; i < combo->Items->Count; i++) items.Add(W(combo->Items->Strings[i]));
                         if (items != ch->GetStrings()) ch->Set(items);
                         ch->SetSelection(combo->ItemIndex >= 0 ? (int)combo->ItemIndex : wxNOT_FOUND);
+#ifdef __WXOSX__
+                        SyncChoiceTicks(ch);
+#endif
                 }
                 else if (wxComboBox* cmb = wxDynamicCast(w, wxComboBox))
                 {
