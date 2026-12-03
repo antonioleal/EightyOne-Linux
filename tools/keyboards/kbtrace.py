@@ -123,7 +123,8 @@ LAYOUTS = {
     # under the number keys, as upstream's picture: DIR, HLOAD, HSAVE and
     # the function keys F4 to F0, the number row moved up to make room.
     # Retouched by hand after tracing (tools/keyboards/png/zx97kb.png: the
-    # words' base lines): kbtrace.py zx97kb --force to trace it again.
+    # words' base lines, HLOAD and HSAVE, the keyboard centred up and down):
+    # kbtrace.py zx97kb --force to trace it again.
     "zx97kb": dict(ZX81, lift=12, retouched=True,
                    add=[dict(under=i, like=("word", 10, "words"), text=t) for i, t in
                         enumerate(["DIR", "HLOAD", "HSAVE", "F4", "F5", "F6", "F7", "F8", "F9", "F0"])],

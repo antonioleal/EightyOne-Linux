@@ -122,7 +122,8 @@ in LAYOUTS.  For the membrane:
   breaking a stroke, grown to the weight and kept within the letter as
   printed), so thick strokes thin, thin joints stay whole and the ends
   stay square; then smoothed and scaled down smoothly.  The PNG was then
-  retouched by hand (the words' base lines), so kbtrace.py zx97kb
+  retouched by hand (the words' base lines, HLOAD and HSAVE, the
+  keyboard centred up and down), so kbtrace.py zx97kb
   refuses to trace it again without --force ('retouched' in LAYOUTS).
 
 For tiles: the tiles and the keycaps in them are drawn clean where the
