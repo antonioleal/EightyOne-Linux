@@ -360,9 +360,8 @@ def set_text(text, h, weight, src, glyphs, keys, wordboxes, origin, per_letter=F
     of thickening or thinning changes the height by two, so they start
     that much smaller or larger.  With per_letter each letter is matched
     on its own (letters from print of different weights in one word)."""
-    if per_letter and len(text) > 1:
-        return [part for ch in text
-                for part in set_text(ch, h, weight, src, glyphs, keys, wordboxes, origin)]
+    if per_letter:
+        return [set_letter(ch, h, weight, src, glyphs, keys, wordboxes, origin) for ch in text]
     best = None
     for grow in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6):
         parts = []
@@ -376,6 +375,79 @@ def set_text(text, h, weight, src, glyphs, keys, wordboxes, origin, per_letter=F
         if best is None or error < best[0] - 0.5:
             best = (error, parts, grow)
     return best[1]
+
+
+def peel(m):
+    """One step of Zhang-Suen thinning: the outline of 'm' peeled by a
+    pixel, except where that would break a stroke (pixels whose removal
+    keeps the letter's shape), so thick parts thin and thin joints stay."""
+    for step in (0, 1):
+        p = np.pad(m, 1).astype(np.uint8)
+        n = [p[:-2, 1:-1], p[:-2, 2:], p[1:-1, 2:], p[2:, 2:],        # P2 .. P9, clockwise from north
+             p[2:, 1:-1], p[2:, :-2], p[1:-1, :-2], p[:-2, :-2]]
+        count = sum(n)
+        turns = sum(((n[i] == 0) & (n[(i + 1) % 8] == 1)).astype(np.uint8) for i in range(8))
+        if step == 0:
+            c = (n[0] * n[2] * n[4] == 0) & (n[2] * n[4] * n[6] == 0)
+        else:
+            c = (n[0] * n[2] * n[6] == 0) & (n[0] * n[4] * n[6] == 0)
+        m = m & ~((count >= 2) & (count <= 6) & (turns == 1) & c)
+    return m
+
+
+def grow_round(m, r):
+    """'m' grown by about 'r' pixels in every direction (4- and
+    8-neighbour steps alternating: an octagon, near a disc)."""
+    for i in range(int(round(r))):
+        g = dilate(m)
+        if i % 2:
+            p = np.pad(m, 1)
+            g |= p[:-2, :-2] | p[:-2, 2:] | p[2:, :-2] | p[2:, 2:]
+        m = g
+    return m
+
+
+def set_letter(ch, h, weight, src, glyphs, keys, wordboxes, origin):
+    """Letter 'ch' from the scan, 'h' high with strokes 'weight' wide:
+    [mask, top offset], the mask cropped to its ink.  The weight is
+    changed on the letter as printed, before it is scaled.  A bolder
+    letter (the keys' digits) is cut down to the strokes around its centre
+    line: its skeleton (peeled to the bone, no stroke broken) grown to the
+    weight, kept within the letter as printed, so thick strokes get the
+    weight, thin joints stay whole and the ends stay square.  A lighter
+    one is thickened.  Then its outline is smoothed and it is scaled down
+    smoothly.'"""
+    m, dy, wh = glyph(glyphs[ch], src, keys, wordboxes, origin)
+    pad = max(4, m.shape[0] // 6)
+    m = np.pad(m, pad)
+    ink = bbox(m)
+    s = h / wh
+    target = weight / s                         # the weight at the letter's printed size
+    if stroke(m) > target:
+        bone = m
+        for _ in range(200):
+            nxt = peel(bone)
+            if (nxt == bone).all():
+                break
+            bone = nxt
+        best = None
+        for r in np.arange(1, target, 0.5):
+            cut = m & grow_round(bone, r)
+            error = abs(stroke(cut) - target)
+            if best is None or error < best[0]:
+                best = (error, cut)
+        cur = best[1]
+    else:
+        cur = m
+        while stroke(cur) < target - 0.5 / s:
+            cur = dilate(cur)
+    radius = max(1.0, target / 8)               # smooth the outline
+    soft = np.asarray(Image.fromarray(cur.astype(np.uint8) * 255).filter(
+        ImageFilter.GaussianBlur(radius))).astype(float) / 255
+    cur = soft > 0.5
+    letter = scaled(cur[ink[1]:ink[3] + 1, ink[0]:ink[2] + 1], s)
+    lb = bbox(letter)
+    return [letter[lb[1]:lb[3] + 1, lb[0]:lb[2] + 1], dy * s + lb[1]]
 
 
 def relabel(rl, keys, masks, src, wordboxes, glyphs, origin):

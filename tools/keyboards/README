@@ -115,8 +115,13 @@ in LAYOUTS.  For the membrane:
   has no room there, so 'lift' moves the number row (keys, legends,
   blocks) up 12 scan pixels; 'add' sets each word from the scan's
   letters (H from CHR$, V from VAL, the digits from the number keys),
-  each letter thinned or thickened to the membrane words' weight on its
-  own, left-aligned under its key as SIN is under Q.
+  left-aligned under its key as SIN is under Q.  Each letter gets the
+  membrane words' weight on its own, at its printed size before it is
+  scaled down: a bolder one (the keys' digits, 2.5 times as large) is cut
+  to the strokes around its centre line (its skeleton, peeled without
+  breaking a stroke, grown to the weight and kept within the letter as
+  printed), so thick strokes thin, thin joints stay whole and the ends
+  stay square; then smoothed and scaled down smoothly.
 
 For tiles: the tiles and the keycaps in them are drawn clean where the
 scan's are; three layers are traced, each tile and keycap cut at its own
