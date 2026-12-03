@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """kbtrace.py - a keyboard map picture traced from a scan of the real keyboard.
 
-Usage: tools/keyboards/kbtrace.py NAME [--scan-colours]
+Usage: tools/keyboards/kbtrace.py NAME [--scan-colours] [--force]
 
 NAME is the picture's name in src/Keyboard_.dfm (zx81kb, ts1000kb ...).
 Reads the scan LAYOUTS names for it (in tools/keyboards/scans; one
@@ -122,7 +122,9 @@ LAYOUTS = {
     # The ZX97 Lite: the ZX81's keyboard (RUBOUT, NEW LINE) with its words
     # under the number keys, as upstream's picture: DIR, HLOAD, HSAVE and
     # the function keys F4 to F0, the number row moved up to make room.
-    "zx97kb": dict(ZX81, lift=12,
+    # Retouched by hand after tracing (tools/keyboards/png/zx97kb.png: the
+    # words' base lines): kbtrace.py zx97kb --force to trace it again.
+    "zx97kb": dict(ZX81, lift=12, retouched=True,
                    add=[dict(under=i, like=("word", 10, "words"), text=t) for i, t in
                         enumerate(["DIR", "HLOAD", "HSAVE", "F4", "F5", "F6", "F7", "F8", "F9", "F0"])],
                    glyphs=dict(ZX81["glyphs"], **{
@@ -1629,6 +1631,9 @@ def main():
     if len(args) != 1:
         sys.exit(__doc__)
     name = args[0]
+    if LAYOUTS.get(name, {}).get("retouched") and "--force" not in sys.argv:
+        sys.exit(f"{name}: retouched by hand in tools/keyboards/png/{name}.png; "
+                 "--force traces it again (and loses the retouching)")
     port = os.path.join(ROOT, "port", "resources", "keyboards")
     here = os.path.dirname(os.path.abspath(__file__))
     dst = os.path.join(port, name + ".png")
