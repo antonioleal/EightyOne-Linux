@@ -259,7 +259,9 @@ by RUBOUT and NEW LINE set from letters printed elsewhere on the scan.
 The same scan makes the ZX81 with ZXpand's picture (`zx81zxpandkb`),
 whose S, G and Z carry the ZXpand's legends (ZXPAND, CONFIG, CAT/COPY),
 and the TS1000's (`ts1000kb`, `ts1000zxpandkb`): the TS1000 has the
-scanned membrane's DELETE and ENTER.
+scanned membrane's DELETE and ENTER.  The ZX97 Lite's (`zx97kb`) is the
+ZX81's with the words under its number keys (DIR, HLOAD, HSAVE, F4 ... F0)
+set from the scan's letters, the number row moved up to make room.
 The TS1500 (`ts1500kb`) is of another style: keycaps in tiles on a
 plate, its words on the tiles, white characters and dark legends on the
 keycaps (`style="tiles"`); its layout and dark print come from a scan,

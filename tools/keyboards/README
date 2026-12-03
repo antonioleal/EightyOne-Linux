@@ -28,13 +28,13 @@ pictures, see tools/pictures/README): enlarged four times with Scale2x, as the
 program used to do when showing them large: sharp edges, rounded letters.
 With no NAME it converts every picture without a PNG yet; bmp2png.py NAME
 redoes one from upstream's (replacing a traced one).  Still from upstream:
-zx80kb, zx80zxpandkb, zx97kb, lambdakb, r470kb, tk85kb, spec16kb, the
+zx80kb, zx80zxpandkb, lambdakb, r470kb, tk85kb, spec16kb, the
 Spectrum 128, +2 and +3 (also Spanish and Arabic), tc2048kb, ts2068kb,
 tc2068kbTimeWord, KeypadUk, KeypadSpanish and zx80IntegralFunctions.
 
 Done so far: zx81kb (ZX81), zx81zxpandkb (ZX81 with a ZXpand), ts1000kb
-(Timex Sinclair 1000) and ts1000zxpandkb (TS1000 with a ZXpand), all
-from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and
+(Timex Sinclair 1000), ts1000zxpandkb (TS1000 with a ZXpand) and
+zx97kb (ZX97 Lite), all from the scan zx81kb.png; ts1500kb (Timex Sinclair 1500) and
 ts1500zxpandkb (TS1500 with a ZXpand), from ts1500kb.jpg and the photo
 actual-TS1500.png; acekb (Jupiter Ace), the photo Jupiter_ACE.png itself, levelled;
 spec48kb (ZX Spectrum 48K), the photo ZXSpectrum.png itself (cropped and
@@ -110,6 +110,13 @@ in LAYOUTS.  For the membrane:
   membrane's words with the numbers 'glyphs' uses.  The TS1000 has the
   scanned membrane's DELETE and ENTER: ts1000kb is the scan with no
   relabels, ts1000zxpandkb with only the ZXpand's.
+  The ZX97 Lite (zx97kb) is the ZX81's picture with words under the
+  number keys, as upstream's: DIR, HLOAD, HSAVE, F4 ... F9, F0.  The scan
+  has no room there, so 'lift' moves the number row (keys, legends,
+  blocks) up 12 scan pixels; 'add' sets each word from the scan's
+  letters (H from CHR$, V from VAL, the digits from the number keys),
+  each letter thinned or thickened to the membrane words' weight on its
+  own, left-aligned under its key as SIN is under Q.
 
 For tiles: the tiles and the keycaps in them are drawn clean where the
 scan's are; three layers are traced, each tile and keycap cut at its own

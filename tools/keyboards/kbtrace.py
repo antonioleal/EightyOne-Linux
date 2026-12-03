@@ -65,6 +65,13 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 #          dict(old=True): the replaced legend itself, as printed
 #          either with size= (part of like's height, default 1)
 #   gap    between lines, a part of like's height (default 0.5)
+# 'lift': the top row of keys (with their legends and blocks) moved up by
+# that many scan pixels, making room for words under it ('add').
+# 'add' sets new words on the membrane where the scan has none, from its
+# letters: dict(under=key, like=("word", word, "words"), text=...) puts
+# 'text' as high and as bold as 'like', left-aligned with the key as the
+# membrane's words are, as far below it as the membrane's words below
+# their keys.
 # 'glyphs': letter -> where on the scan it is printed: ("word", word,
 # letter) on the membrane (words numbered as --list-words shows), ("key",
 # key) its big character, ("red", key) its red legend.  So new legends
@@ -112,6 +119,17 @@ LAYOUTS = {
     # as the scanned (later) membrane has them: no RUBOUT / NEW LINE relabels.
     "ts1000kb": dict(ZX81, relabel=[]),
     "ts1000zxpandkb": dict(ZX81, relabel=ZXPAND),
+    # The ZX97 Lite: the ZX81's keyboard (RUBOUT, NEW LINE) with its words
+    # under the number keys, as upstream's picture: DIR, HLOAD, HSAVE and
+    # the function keys F4 to F0, the number row moved up to make room.
+    "zx97kb": dict(ZX81, lift=12,
+                   add=[dict(under=i, like=("word", 10, "words"), text=t) for i, t in
+                        enumerate(["DIR", "HLOAD", "HSAVE", "F4", "F5", "F6", "F7", "F8", "F9", "F0"])],
+                   glyphs=dict(ZX81["glyphs"], **{
+                       "H": ("word", 16, 1),                    # CHR$
+                       "V": ("word", 41, 0),                    # VAL
+                       "S": ("word", 10, 0),                    # SIN
+                       **{str((i + 1) % 10): ("key", i) for i in range(10)}})),  # the number keys
     # The Timex Sinclair 1500: dark keycaps with white legends in light
     # tiles, their words above and below, on a grey plate (style "tiles").
     # The layout (tiles, keycaps) comes from a flat scan; the keycaps'
@@ -335,12 +353,16 @@ def scaled(m, s):
     return np.asarray(img) > 127
 
 
-def set_text(text, h, weight, src, glyphs, keys, wordboxes, origin):
+def set_text(text, h, weight, src, glyphs, keys, wordboxes, origin, per_letter=False):
     """'text' from the scan's letters, 'h' high and of stroke 'weight':
     [[mask, top offset], ...].  The letters come from words of other sizes
     and weights (the membrane's print lighter, the keys' bold): each pixel
     of thickening or thinning changes the height by two, so they start
-    that much smaller or larger."""
+    that much smaller or larger.  With per_letter each letter is matched
+    on its own (letters from print of different weights in one word)."""
+    if per_letter and len(text) > 1:
+        return [part for ch in text
+                for part in set_text(ch, h, weight, src, glyphs, keys, wordboxes, origin)]
     best = None
     for grow in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6):
         parts = []
@@ -401,6 +423,46 @@ def relabel(rl, keys, masks, src, wordboxes, glyphs, origin):
             mask[py:py + p.shape[0], px:px + p.shape[1]] |= p
             x += p.shape[1] + letter_gap
         top += lh + gap
+
+
+def lift_top_row(lift, keys, blocks, masks, graphic_keys, origin):
+    """The top row of keys moved up 'lift' scan pixels, with everything
+    printed on and above it (masks above the row's bottom), and the graphics
+    blocks on it: (keys, blocks), changed copies."""
+    row = [i for i, k in enumerate(keys) if k["y0"] < keys[0]["y1"]]
+    bottom = (max(keys[i]["y1"] for i in row) + 4 - origin[1]) * Z
+    d = lift * Z
+    for m in masks.values():
+        m[:bottom - d] = m[d:bottom].copy()
+        m[bottom - d:bottom] = False
+    keys = [dict(k, y0=k["y0"] - lift, y1=k["y1"] - lift) if i in row else k for i, k in enumerate(keys)]
+    # blocks are listed in graphic_keys order; those on the row move too
+    moved = []
+    for i, ((gx0, gy0, gx1, gy1), g) in zip(sorted(graphic_keys), blocks):
+        if i in row:
+            gy0, gy1 = gy0 - lift, gy1 - lift
+        moved.append(((gx0, gy0, gx1, gy1), g))
+    return keys, moved
+
+
+def add_word(ad, keys, masks, src, wordboxes, glyphs, origin):
+    """A new word under a key (see LAYOUTS: add)."""
+    like_region, like_layer = place_of(ad["like"], keys, wordboxes, origin)
+    like = legend_box(src[like_layer], like_region)
+    h = like[3] - like[1] + 1
+    weight = stroke(src[like_layer][like_region])
+    parts = set_text(ad["text"], h, weight, src, glyphs, keys, wordboxes, origin, per_letter=True)
+    # as the membrane's words sit under their keys: SIN under Q (word 10, key 10)
+    under = (wordboxes[10][1] - keys[10]["y1"]) * Z
+    inset = (wordboxes[10][0] - keys[10]["x0"]) * Z
+    k = keys[ad["under"]]
+    top = (k["y1"] - origin[1]) * Z + under
+    x = (k["x0"] - origin[0]) * Z + inset
+    letter_gap = 0.12 * h
+    for p, dy in parts:
+        py, px = int(round(top + dy)), int(round(x))
+        masks["words"][py:py + p.shape[0], px:px + p.shape[1]] |= p
+        x += p.shape[1] + letter_gap
 
 
 def background(vw, vh, pad, colour):
@@ -485,7 +547,8 @@ def trace(name, scan_colours=False):
     # Crop: the keys and the words above and below them, nothing more.
     kx0, kx1 = min(k["x0"] for k in keys), max(k["x1"] for k in keys)
     ky0, ky1 = min(k["y0"] for k in keys), max(k["y1"] for k in keys)
-    cx0, cy0, cx1, cy1 = max(0, kx0 - 45), max(0, ky0 - 45), min(W, kx1 + 46), min(H, ky1 + 62)
+    lift = layout.get("lift", 0)                # the top row moved up (room for 'add')
+    cx0, cy0, cx1, cy1 = max(0, kx0 - 45), max(0, ky0 - 45 - lift), min(W, kx1 + 46), min(H, ky1 + 62)
     area = np.zeros(lum.shape, bool)
     area[cy0:cy1, cx0:cx1] = True
 
@@ -585,6 +648,10 @@ def trace(name, scan_colours=False):
     src = {k: m.copy() for k, m in masks.items()}   # letters and sizes come from the scan as printed
     for rl in layout.get("relabel", []):
         relabel(rl, keys, masks, src, wordboxes, layout["glyphs"], (cx0, cy0))
+    if lift:
+        keys, blocks = lift_top_row(lift, keys, blocks, masks, layout["graphic_keys"], (cx0, cy0))
+    for ad in layout.get("add", []):
+        add_word(ad, keys, masks, src, wordboxes, layout["glyphs"], (cx0, cy0))
 
     vw, ch = cx1 - cx0, cy1 - cy0
     vh = vw * 223 / 505                         # upstream's picture shape
