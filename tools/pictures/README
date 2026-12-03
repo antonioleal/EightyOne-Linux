@@ -1,0 +1,25 @@
+Pictures of the forms, as PNGs
+==============================
+
+The pictures and button glyphs upstream keeps as .bmp files in its .dfm
+forms are shown by the program from PNGs:
+
+    port/resources/pictures/FORM.NAME.png   compiled into the program
+    tools/pictures/FORM.NAME.png            a copy of it, to edit by hand
+
+FORM is the form's name and NAME the picture's or button's (HW.ZX80Btn,
+TZX.PlayBtn, WavLoad.RecordBtn, Artifacts.Image1, Splash.Image1 ...).
+CMake embeds every PNG of port/resources/pictures; the program puts each
+in place of the .bmp when the form is created.
+
+tools/bmp2png.py made them: upstream's bitmap enlarged four times with
+Scale2x, the bottom-left pixel's colour transparent (an alpha channel)
+for buttons and transparent pictures, as in Delphi.  The program shows a
+picture at its bitmap's size, the PNG scaled down by its width over the
+bitmap's; keep that ratio when editing one (or the picture changes size).
+
+To change one: edit tools/pictures/FORM.NAME.png and copy it over
+port/resources/pictures/FORM.NAME.png.  tools/bmp2png.py FORM.NAME makes
+it again from upstream's bitmap, overwriting both.
+
+The keyboard maps work the same way, see tools/keyboards/README.

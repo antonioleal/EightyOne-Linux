@@ -318,6 +318,10 @@ public:
         // Image from the .dfm (a Windows .bmp file), for the GUI to show.
         std::vector<unsigned char> Data;
         void SetData(const unsigned char* bmp, size_t size) { Data.assign(bmp, bmp + size); }    // dfm2cpp
+        // Linux port: Data is a PNG this many times the picture's size (one
+        // of the port's, port/resources/pictures, enlarged): shown at its
+        // size divided by this.
+        double DataScale = 1.0;
         bool Empty() const { return Data.empty() && FileName.IsEmpty() && !Painted(); } // no picture at all
         bool Painted() const;           // drawn on through the canvas
         TCanvas* PaintedCanvas() const { return canvas_; }      // NULL until Canvas is used

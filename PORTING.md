@@ -247,7 +247,7 @@ smoothly.
 Every keyboard picture is now one of the port's PNGs, about 2000 pixels
 wide, in `port/resources/keyboards` (a copy of each in
 `tools/keyboards/png`, to edit by hand).  Upstream's bitmaps are enlarged
-four times with that Scale2x by `tools/keyboards/bmp2png.py`; others are
+four times with that Scale2x by `tools/bmp2png.py`; others are
 traced from scans or are photos.  `tools/keyboards/kbtrace.py NAME`
 traces `tools/keyboards/scans/NAME.png` with potrace into
 `tools/keyboards/svg/NAME.svg`, drawn as the PNG with rsvg-convert: clean keys where the scan's are, every
@@ -283,6 +283,24 @@ gives each keyboard, keypad and ZX80 functions picture of that name the
 PNG instead of its bitmap, which FormView scales smoothly.  The .dfm is
 unchanged.  Test: all 31 pictures are PNGs, and the Ace's is the one
 shown for the Ace.
+
+The other pictures the port shows are PNGs the same way:
+`port/resources/pictures/FORM.NAME.png` (copies in `tools/pictures`)
+replaces the picture or button glyph NAME of form FORM: the hardware
+dialog's machine buttons, the tape manager's and wave loader's buttons
+(shown when no Breeze icon is installed), the Artifacts dialog's
+pictures and the splash screen.  `tools/bmp2png.py` makes them from the
+.dfm, four times enlarged with Scale2x, the glyphs' transparent colour
+(the bottom-left pixel's, as in Delphi) made an alpha channel.  The
+table is the same (`portPictures`); `UsePortPictures` is called for every
+form as it is created (`CreateForm`).  A picture that is not stretched is
+shown at its bitmap's size: `TBitmap::DataScale` is the PNG's width over
+the bitmap's (4), and FormView scales the PNG down to that size times
+the font scale, sharper than the bitmap enlarged.  Not converted: the
+About box's picture and the ZXpand "i" (the port's own `zx81.png` and
+`info.png`), and what the port never loads (image lists, form icons, a
+button's down or disabled glyph); `src/ROMs/*.bmp` are character sets
+(data) and stay.
 
 Options > Display Settings (F5) is upstream's `Fullscreen.cpp`: the
 resolution list shows the current screen (`EnumDisplaySettings`; the

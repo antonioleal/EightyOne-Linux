@@ -12,7 +12,7 @@ them, compiled in from port/resources/keyboards:
     tools/keyboards/scans/NAME.png       a scan or photo (kept here, not installed)
     tools/keyboards/kbtrace.py           the tracer: a scan -> svg/NAME.svg -> NAME.png
     tools/keyboards/svg/NAME.svg         a trace, kept to draw the PNG again
-    tools/keyboards/bmp2png.py           upstream's bitmap -> NAME.png
+    tools/bmp2png.py                     upstream's bitmap -> NAME.png
 
 NAME is the picture's name in the .dfm: zx81kb, ts1000kb, spec48kb,
 zx81zxpandkb, KeypadUk ...  A PNG is about 2000 pixels wide (the keypads
@@ -23,7 +23,8 @@ To change a picture by hand: edit tools/keyboards/png/NAME.png (GIMP ...)
 and copy it over port/resources/keyboards/NAME.png.  Running kbtrace.py or
 bmp2png.py for NAME again overwrites both.
 
-Upstream's bitmaps (bmp2png.py): enlarged four times with Scale2x, as the
+Upstream's bitmaps (tools/bmp2png.py, which also does the other forms'
+pictures, see tools/pictures/README): enlarged four times with Scale2x, as the
 program used to do when showing them large: sharp edges, rounded letters.
 With no NAME it converts every picture without a PNG yet; bmp2png.py NAME
 redoes one from upstream's (replacing a traced one).  Still from upstream:

@@ -250,6 +250,14 @@ wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent);
 // to it (StretchPicture).
 static wxImage StretchedImage(const TBitmap* picture, const wxSize& size, bool transparent)
 {
+        if (IsPng(picture))     // at its full size (not DataScale's), then scaled
+        {
+                wxMemoryInputStream png(picture->Data.data(), picture->Data.size());
+                wxImage image;
+                if (!image.LoadFile(png, wxBITMAP_TYPE_PNG)) return wxImage();
+                StretchPicture(image, size, false);
+                return image;
+        }
         wxBitmap bmp = GlyphBitmap(picture, 1.0, transparent);
         if (!bmp.IsOk()) return wxImage();
         wxImage image = bmp.ConvertToImage();
@@ -270,8 +278,11 @@ wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent = true
                 wxMemoryInputStream png(glyph->Data.data(), glyph->Data.size());
                 wxImage image;
                 if (!image.LoadFile(png, wxBITMAP_TYPE_PNG)) return wxNullBitmap;
-                if (scale > 1.2)
-                        image.Rescale((int)(image.GetWidth() * scale), (int)(image.GetHeight() * scale), wxIMAGE_QUALITY_HIGH);
+                // An enlarged PNG (DataScale) is shown at the picture's size.
+                double f = (scale > 1.2 ? scale : 1.0) / glyph->DataScale;
+                int w = std::max(1, (int)(image.GetWidth() * f + 0.5)), h = std::max(1, (int)(image.GetHeight() * f + 0.5));
+                if (w != image.GetWidth() || h != image.GetHeight())
+                        image.Rescale(w, h, wxIMAGE_QUALITY_HIGH);
                 (void)transparent;
                 return wxBitmap(image);
         }
@@ -913,9 +924,11 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
                         image = StretchedImage(im->Picture->Bitmap, size, im->Transparent);
                 else
                 {
-                        wxBitmap bmp = GlyphBitmap(im->Picture->Bitmap, 1.0, im->Transparent);
+                        // A PNG is scaled from its own (often larger) pixels.
+                        bool png = IsPng(im->Picture->Bitmap);
+                        wxBitmap bmp = GlyphBitmap(im->Picture->Bitmap, png ? scale_ : 1.0, im->Transparent);
                         if (bmp.IsOk()) image = bmp.ConvertToImage();
-                        if (image.IsOk() && scale_ > 1.2)
+                        if (!png && image.IsOk() && scale_ > 1.2)
                                 image.Rescale((int)(image.GetWidth() * scale_), (int)(image.GetHeight() * scale_), wxIMAGE_QUALITY_HIGH);
                 }
                 if (!image.IsOk()) return NULL;

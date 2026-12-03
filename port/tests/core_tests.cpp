@@ -75,6 +75,7 @@ extern std::set<int> dirtyBird;        // memoryWindow.cpp
 #include <unistd.h>
 #include "Spectrum/spec48.h"
 #include "tzx/TZXFILE.h"
+#include "tzx/TZXMan.h"
 #include "tzx/tzxEditPause.h"
 #include "tzx/tzxEditText.h"
 #include "tzx/tzxEditArchive.h"
@@ -624,6 +625,17 @@ static void testKeyboardMap()
                                 pictures += png;
                         }
         CHECK(pictures == 31, "all 31 keyboard map pictures are PNGs");
+
+        // The other pictures the port shows are PNGs too
+        // (port/resources/pictures, upstream's bitmaps enlarged four
+        // times), shown at their bitmaps' size (DataScale).
+        auto png = [](const TBitmap* b) {
+                return b->Data.size() > 100 && b->Data[1] == 'P' && b->Data[2] == 'N' && b->Data[3] == 'G';
+        };
+        CHECK(png(HW->ZX80Btn->Glyph) && HW->ZX80Btn->Glyph->DataScale == 4.0, "machine button: a PNG four times its size");
+        CHECK(png(TZX->PlayBtn->Glyph) && png(WavLoad->RecordBtn->Glyph), "tape buttons: PNGs");
+        CHECK(png(Artifacts->Image1->Picture->Bitmap) && png(Splash->Image1->Picture->Bitmap), "Artifacts and splash pictures: PNGs");
+        CHECK(Keyboard->zx81kb->Picture->Bitmap->DataScale > 3.5, "keyboard map: an enlarged PNG");
 }
 
 // File > Save Screenshot (a .bmp of the picture) and Load/Save Memory
