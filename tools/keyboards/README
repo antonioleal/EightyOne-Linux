@@ -2,16 +2,34 @@ Keyboard maps traced from scans
 ===============================
 
 Help > Keyboard Map (F1) shows a picture of the machine's keyboard.
-Upstream's are 505x223 pixel-art bitmaps in src/Keyboard_.dfm.  A picture
-can be replaced by a vector drawing traced from a scan of the real
-keyboard, which the program draws sharp at any size:
+Upstream's are 505x223 pixel-art bitmaps in src/Keyboard_.dfm (the 128
+keypads' in src/Keypad_.dfm, the ZX80 functions strip's in
+src/KeyboardFunctions_.dfm).  The program shows PNGs instead, every one of
+them, compiled in from port/resources/keyboards:
 
-    tools/keyboards/scans/NAME.png       the scan (kept here, not installed)
-    tools/keyboards/kbtrace.py           the tracer
-    port/resources/keyboards/NAME.svg    its result, compiled into the program
+    port/resources/keyboards/NAME.png    the picture compiled into the program
+    tools/keyboards/png/NAME.png         a copy of it, to edit by hand
+    tools/keyboards/scans/NAME.png       a scan or photo (kept here, not installed)
+    tools/keyboards/kbtrace.py           the tracer: a scan -> svg/NAME.svg -> NAME.png
+    tools/keyboards/svg/NAME.svg         a trace, kept to draw the PNG again
+    tools/keyboards/bmp2png.py           upstream's bitmap -> NAME.png
 
-NAME is the picture's name in src/Keyboard_.dfm: zx81kb, ts1000kb,
-spec48kb, zx81zxpandkb ...  Pictures without an SVG keep upstream's bitmap.
+NAME is the picture's name in the .dfm: zx81kb, ts1000kb, spec48kb,
+zx81zxpandkb, KeypadUk ...  A PNG is about 2000 pixels wide (the keypads
+600), so it stays sharp when the window is enlarged; the program scales it
+smoothly.
+
+To change a picture by hand: edit tools/keyboards/png/NAME.png (GIMP ...)
+and copy it over port/resources/keyboards/NAME.png.  Running kbtrace.py or
+bmp2png.py for NAME again overwrites both.
+
+Upstream's bitmaps (bmp2png.py): enlarged four times with Scale2x, as the
+program used to do when showing them large: sharp edges, rounded letters.
+With no NAME it converts every picture without a PNG yet; bmp2png.py NAME
+redoes one from upstream's (replacing a traced one).  Still from upstream:
+zx80kb, zx80zxpandkb, zx97kb, lambdakb, r470kb, tk85kb, spec16kb, the
+Spectrum 128, +2 and +3 (also Spanish and Arabic), tc2048kb, ts2068kb,
+tc2068kbTimeWord, KeypadUk, KeypadSpanish and zx80IntegralFunctions.
 
 Done so far: zx81kb (ZX81), zx81zxpandkb (ZX81 with a ZXpand), ts1000kb
 (Timex Sinclair 1000) and ts1000zxpandkb (TS1000 with a ZXpand), all
@@ -36,14 +54,17 @@ Adding a keyboard
    legends on a few keys) needs no scan of its own: give it the same scan
    and 'relabel' entries, as zx81zxpandkb does.
 3. Run   tools/keyboards/kbtrace.py NAME
-   It writes port/resources/keyboards/NAME.svg.  Look at it (Inkscape, a
-   web browser) next to the scan.
-4. Build: CMake picks the new SVG up by itself (it embeds every file in
+   It writes the trace, tools/keyboards/svg/NAME.svg, and draws it with
+   rsvg-convert as port/resources/keyboards/NAME.png (at a whole zoom
+   giving about 2000 pixels across), copied to tools/keyboards/png/.  Look
+   at it next to the scan.
+4. Build: CMake picks the new PNG up by itself (it embeds every .png in
    port/resources/keyboards and makes a table of them), and the program
    shows it for picture NAME.
 
-kbtrace.py needs Python 3 with numpy and Pillow, and potrace.  Only to make
-the SVGs: they are kept in git, and building the program needs none of it.
+kbtrace.py needs Python 3 with numpy and Pillow, potrace and rsvg-convert
+(bmp2png.py numpy and Pillow).  Only to make the pictures: they are kept in
+git, and building the program needs none of it.
 
 
 What the tracer does
@@ -166,7 +187,7 @@ quadrants), where the photo shows the square.
 For photo (spec48kb, acekb): no tracing.  The image in scans, already cropped to
 the keyboard and corrected by hand (the Spectrum photo's Q <-, E >-, the
 dash on K and its graphics blocks), becomes port/resources/keyboards/
-NAME.png: transparent pixels filled with the case colour, margins of it
+NAME.png (and its copy in png/): transparent pixels filled with the case colour, margins of it
 giving upstream's 505x223 shape.  A PNG, because wxWidgets' SVG drawing
 ignores embedded images; the program scales it smoothly.  It stays sharp
 up to about twice the window's normal size.  With level the photo is

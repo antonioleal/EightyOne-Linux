@@ -221,12 +221,13 @@ static wxImage Scale2x(const wxImage& src)
         return out;
 }
 
-// A stretched picture from the .dfm at 'size'.  Upstream's (the keyboard
-// maps, F1, and the 128 keypad) are pixel art: a few flat colours drawn
-// at 505x223 with letters 7 pixels high, which plain smooth scaling blurs.
-// Enlarged, they are doubled with Scale2x until at least 1.5 times 'size',
-// then reduced to it by averaging: sharp edges, rounded letters.  The
-// port's PNG pictures ('pixelArt' false) are scaled smoothly.
+// A stretched picture from the .dfm at 'size'.  The keyboard maps (F1,
+// the 128 keypad, the ZX80 functions strip) are the port's PNGs
+// ('pixelArt' false, port/resources/keyboards), scaled smoothly.  A .bmp
+// of upstream's would be pixel art: a few flat colours with letters 7
+// pixels high, which plain smooth scaling blurs; enlarged, it is doubled
+// with Scale2x until at least 1.5 times 'size', then reduced to it by
+// averaging: sharp edges, rounded letters.
 static void StretchPicture(wxImage& image, const wxSize& size, bool pixelArt)
 {
         if (pixelArt && !image.HasAlpha() && size.x > image.GetWidth() * 11 / 10)
@@ -243,46 +244,12 @@ static bool IsPng(const TBitmap* picture)
                std::equal(pngSignature, pngSignature + 8, picture->Data.begin());
 }
 
-// Whether a picture is one of the port's SVG drawings (the keyboard maps
-// traced from scans, port/resources/keyboards; forms.cpp puts them in).
-static bool IsSvg(const TBitmap* picture)
-{
-        if (!picture || picture->Data.size() < 5) return false;
-        size_t i = 0;
-        while (i < picture->Data.size() && isspace(picture->Data[i])) i++;
-        return picture->Data.size() - i >= 5 &&
-               (memcmp(&picture->Data[i], "<svg", 4) == 0 || memcmp(&picture->Data[i], "<?xml", 5) == 0);
-}
-
-// An SVG picture drawn at 'size' (wxWidgets' SVG support): sharp at any
-// size, so it is drawn again whenever the size changes.
-static wxImage SvgImage(const TBitmap* picture, const wxSize& size)
-{
-        std::string svg(picture->Data.begin(), picture->Data.end());
-        wxBitmapBundle bundle = wxBitmapBundle::FromSVG(svg.c_str(), size);
-        if (!bundle.IsOk()) return wxImage();
-        return bundle.GetBitmap(size).ConvertToImage();
-}
-
-// An SVG's own size: its root element's width and height (pixels).
-static wxSize SvgSize(const TBitmap* picture)
-{
-        std::string svg(picture->Data.begin(), picture->Data.end());
-        size_t root = svg.find("<svg"), end = svg.find('>', root);
-        auto attr = [&](const char* name) {
-                size_t at = svg.find(std::string(" ") + name + "=\"", root);
-                return at < end ? atoi(svg.c_str() + at + strlen(name) + 3) : 0;
-        };
-        return wxSize(attr("width"), attr("height"));
-}
-
 wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent);
 
-// A stretched picture (TImage::Stretch) at 'size': an SVG drawn at that
-// size, a bitmap or PNG scaled to it (StretchPicture).
+// A stretched picture (TImage::Stretch) at 'size': a bitmap or PNG scaled
+// to it (StretchPicture).
 static wxImage StretchedImage(const TBitmap* picture, const wxSize& size, bool transparent)
 {
-        if (IsSvg(picture)) return SvgImage(picture, size);
         wxBitmap bmp = GlyphBitmap(picture, 1.0, transparent);
         if (!bmp.IsOk()) return wxImage();
         wxImage image = bmp.ConvertToImage();
@@ -294,14 +261,6 @@ static wxImage StretchedImage(const TBitmap* picture, const wxSize& size, bool t
 // bottom-left pixel's colour is transparent.
 wxBitmap GlyphBitmap(const TBitmap* glyph, double scale, bool transparent = true)
 {
-        // One of the port's SVG drawings: at its own size times 'scale'.
-        if (IsSvg(glyph))
-        {
-                wxSize sz = SvgSize(glyph);
-                if (sz.x <= 0 || sz.y <= 0) return wxNullBitmap;
-                wxImage image = SvgImage(glyph, wxSize((int)(sz.x * scale), (int)(sz.y * scale)));
-                return image.IsOk() ? wxBitmap(image) : wxNullBitmap;
-        }
         if (!glyph || glyph->Data.size() < 54) return wxNullBitmap;
 
         // A PNG (the port's own pictures): its alpha channel is the mask.

@@ -241,13 +241,16 @@ scale and twice that when large.  Smooth scaling blurred them, so
 FormView enlarges a stretched .dfm picture with Scale2x (EPX: each pixel
 doubled, corners rounded where neighbours meet diagonally) until it is
 at least 1.5 times its size, then averages it down: sharp edges and
-smooth letters at any scale.  The port's PNG pictures are still scaled
+smooth letters at any scale.  The port's PNG pictures are scaled
 smoothly.
 
-A keyboard can also be replaced by a vector drawing traced from a scan of
-the real one (done: the ZX81, `zx81kb`).  `tools/keyboards/kbtrace.py NAME`
+Every keyboard picture is now one of the port's PNGs, about 2000 pixels
+wide, in `port/resources/keyboards` (a copy of each in
+`tools/keyboards/png`, to edit by hand).  Upstream's bitmaps are enlarged
+four times with that Scale2x by `tools/keyboards/bmp2png.py`; others are
+traced from scans or are photos.  `tools/keyboards/kbtrace.py NAME`
 traces `tools/keyboards/scans/NAME.png` with potrace into
-`port/resources/keyboards/NAME.svg`: clean keys where the scan's are, every
+`tools/keyboards/svg/NAME.svg`, drawn as the PNG with rsvg-convert: clean keys where the scan's are, every
 legend as printed (no font), the ZX81 graphics blocks as upstream's exact
 patterns, upstream's colours, and black margins giving it the 505x223
 shape it is stretched to (see `tools/keyboards/README`).  The ZX81 scan
@@ -270,21 +273,16 @@ its photo used as it is, turned 0.55 degrees so the rows of keys are
 level, as a PNG (`style="photo"`).  The ZX
 Spectrum 48K (`spec48kb`) is a photo used as it is: cropped and corrected
 by hand (Q <=, E >=, K, the graphics blocks), with margins added, as a
-PNG (wxWidgets' SVG drawing ignores embedded images; `style="photo"`);
+PNG (`style="photo"`);
 the Nordic 48K's (`spec48kbNordic`) is that photo with the Nordic ROM's
 letters added (tools/keyboards/nordic.py).
 CMake embeds
-every SVG and PNG of that folder and generates a table of them
-(`vector_pictures.cpp`); `UseVectorPictures` (port/forms/forms.cpp) gives
-each keyboard and keypad picture of that name the SVG instead of its
-bitmap, and FormView draws it with wxWidgets' SVG support
-(`wxBitmapBundle::FromSVG`) at the size it is shown, again when that
-changes: sharp at any scale.  Pictures without one keep upstream's bitmap
-with Scale2x; the .dfm is unchanged.  Test: the ZX81 and TS1000 pictures
-(with and without ZXpand), the TS1500's (with and without ZXpand) and the
-Jupiter Ace's and the Spectrum 48K's are the SVGs (and
-the Ace's is the one shown for the Ace), the Spectrum 128's upstream's
-bitmap.
+every PNG of that folder and generates a table of them
+(`keyboard_pictures.cpp`); `UseKeyboardPictures` (port/forms/forms.cpp)
+gives each keyboard, keypad and ZX80 functions picture of that name the
+PNG instead of its bitmap, which FormView scales smoothly.  The .dfm is
+unchanged.  Test: all 31 pictures are PNGs, and the Ace's is the one
+shown for the Ace.
 
 Options > Display Settings (F5) is upstream's `Fullscreen.cpp`: the
 resolution list shows the current screen (`EnumDisplaySettings`; the

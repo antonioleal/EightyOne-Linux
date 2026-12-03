@@ -5,9 +5,11 @@ Usage: tools/keyboards/kbtrace.py NAME [--scan-colours]
 
 NAME is the picture's name in src/Keyboard_.dfm (zx81kb, ts1000kb ...).
 Reads the scan LAYOUTS names for it (in tools/keyboards/scans; one
-scan can make several pictures) and writes
-port/resources/keyboards/NAME.svg, which the program then shows instead
-of upstream's 505x223 bitmap (see PORTING.md, "Keyboard map").
+scan can make several pictures) and writes the trace,
+tools/keyboards/svg/NAME.svg, drawn as port/resources/keyboards/NAME.png
+(rsvg-convert), which the program then shows instead of upstream's
+505x223 bitmap (see PORTING.md, "Keyboard map"), with a copy to edit by
+hand in tools/keyboards/png.  A "photo" style picture is the PNG only.
 
 - Keys: clean rounded rectangles where the scan's keys are (no texture).
 - Lettering: every legend traced from the scan with potrace (black ink on
@@ -22,8 +24,8 @@ of upstream's 505x223 bitmap (see PORTING.md, "Keyboard map").
 - Colours: upstream's (black, white, red), or with --scan-colours the
   scan's own, measured from it.
 
-Needs Python 3 with numpy and Pillow, and potrace; only to make the SVGs,
-which are kept in git: the build needs none of this.
+Needs Python 3 with numpy and Pillow, potrace and rsvg-convert; only to
+make the pictures, which are kept in git: the build needs none of this.
 
 This program is free software; you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the Free
@@ -33,6 +35,7 @@ any later version.
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1487,21 +1490,26 @@ def main():
     if len(args) != 1:
         sys.exit(__doc__)
     name = args[0]
-    folder = os.path.join(ROOT, "port", "resources", "keyboards")
+    port = os.path.join(ROOT, "port", "resources", "keyboards")
+    here = os.path.dirname(os.path.abspath(__file__))
+    dst = os.path.join(port, name + ".png")
     if LAYOUTS.get(name, {}).get("style") == "photo":
-        dst = os.path.join(folder, name + ".png")
         photo_picture(name, LAYOUTS[name], dst)
-        other = os.path.join(folder, name + ".svg")
     else:
-        svg = trace(name, "--scan-colours" in sys.argv)
-        dst = os.path.join(folder, name + ".svg")
-        with open(dst, "w") as f:
-            f.write(svg)
-        other = os.path.join(folder, name + ".png")
-    if os.path.exists(other):                   # one picture per name
-        os.remove(other)
-    print(f"{dst}: {os.path.getsize(dst)} bytes")
-
+        # The trace is kept as tools/keyboards/svg/NAME.svg and drawn as a
+        # PNG about 2000 pixels wide: the program shows only PNGs.
+        svg = os.path.join(here, "svg", name + ".svg")
+        os.makedirs(os.path.dirname(svg), exist_ok=True)
+        with open(svg, "w") as f:
+            f.write(trace(name, "--scan-colours" in sys.argv))
+        width = float(re.search(r'<svg[^>]* width="([\d.]+)"', open(svg).read()).group(1))
+        zoom = max(1, round(2000 / width))
+        subprocess.run(["rsvg-convert", "-z", str(zoom), "-o", dst, svg], check=True)
+        print(f"{svg}: {os.path.getsize(svg)} bytes")
+    copy = os.path.join(here, "png", name + ".png")     # the copy to edit by hand
+    os.makedirs(os.path.dirname(copy), exist_ok=True)
+    shutil.copyfile(dst, copy)
+    print(f"{dst}: {os.path.getsize(dst)} bytes (copy: {copy})")
 
 if __name__ == "__main__":
     main()

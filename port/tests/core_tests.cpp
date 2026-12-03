@@ -48,6 +48,7 @@
 #include "wavload_.h"
 #include "Keyboard_.h"
 #include "KeyboardFunctions_.h"
+#include "Keypad_.h"
 #include "MemSave_.h"
 #include "display.h"
 #include "zx97Config.h"
@@ -609,38 +610,20 @@ static void testKeyboardMap()
         Form1->KeyboardMap1Click(NULL);
         CHECK(!Keyboard->Visible, "keyboard map closed");
 
-        // Pictures with a traced SVG (port/resources/keyboards) show it;
-        // the others keep upstream's bitmap.
-        const std::vector<unsigned char>& zx81 = Keyboard->zx81kb->Picture->Bitmap->Data;
-        const std::vector<unsigned char>& spec48 = Keyboard->spec48kb->Picture->Bitmap->Data;
-        CHECK(zx81.size() > 1000 && std::string(zx81.begin(), zx81.begin() + 4) == "<svg",
-              "ZX81 keyboard: the SVG traced from a scan");
-        const std::vector<unsigned char>& zxpand = Keyboard->zx81zxpandkb->Picture->Bitmap->Data;
-        CHECK(zxpand.size() > 1000 && std::string(zxpand.begin(), zxpand.begin() + 4) == "<svg",
-              "ZX81 with ZXpand keyboard: the SVG (same scan, ZXpand legends)");
-        for (TImage* ts1000 : { Keyboard->ts1000kb, Keyboard->ts1000zxpandkb })
-        {
-                const std::vector<unsigned char>& d = ts1000->Picture->Bitmap->Data;
-                CHECK(d.size() > 1000 && std::string(d.begin(), d.begin() + 4) == "<svg",
-                      ts1000 == Keyboard->ts1000kb ? "TS1000 keyboard: the SVG (the ZX81 scan, DELETE / ENTER)"
-                                                   : "TS1000 with ZXpand keyboard: the SVG");
-        }
-        const std::vector<unsigned char>& ts1500 = Keyboard->ts1500kb->Picture->Bitmap->Data;
-        CHECK(ts1500.size() > 1000 && std::string(ts1500.begin(), ts1500.begin() + 4) == "<svg",
-              "TS1500 keyboard: the SVG traced from a scan");
-        const std::vector<unsigned char>& ts1500z = Keyboard->ts1500zxpandkb->Picture->Bitmap->Data;
-        CHECK(ts1500z.size() > 1000 && std::string(ts1500z.begin(), ts1500z.begin() + 4) == "<svg",
-              "TS1500 with ZXpand keyboard: the SVG");
-        const std::vector<unsigned char>& ace = Keyboard->acekb->Picture->Bitmap->Data;
-        CHECK(ace.size() > 1000 && ace[1] == 'P' && ace[2] == 'N' && ace[3] == 'G',
-              "Jupiter Ace keyboard: the photo (PNG)");
-        CHECK(spec48.size() > 1000 && spec48[1] == 'P' && spec48[2] == 'N' && spec48[3] == 'G',
-              "Spectrum 48K keyboard: the corrected photo (PNG)");
-        const std::vector<unsigned char>& nordic = Keyboard->spec48kbNordic->Picture->Bitmap->Data;
-        CHECK(nordic.size() > 1000 && nordic[1] == 'P' && nordic[2] == 'N' && nordic[3] == 'G',
-              "Spectrum 48K Nordic keyboard: the photo with the Nordic letters (PNG)");
-        const std::vector<unsigned char>& spec128 = Keyboard->spec128kb->Picture->Bitmap->Data;
-        CHECK(spec128.size() > 2 && spec128[0] == 'B' && spec128[1] == 'M', "Spectrum 128 keyboard: upstream's bitmap");
+        // Every keyboard map picture is one of the port's PNGs
+        // (port/resources/keyboards): traced, photographed or upstream's
+        // bitmap enlarged; none is left a .bmp.
+        int pictures = 0;
+        for (TForm* form : { (TForm*)Keyboard, (TForm*)Keypad128, (TForm*)KeyboardFunctions })
+                for (TComponent* c : form->Components)
+                        if (TImage* im = dynamic_cast<TImage*>(c))
+                        {
+                                const std::vector<unsigned char>& d = im->Picture->Bitmap->Data;
+                                bool png = d.size() > 1000 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G';
+                                if (!png) printf("  not a PNG: %s\n", im->Name.c_str());
+                                pictures += png;
+                        }
+        CHECK(pictures == 31, "all 31 keyboard map pictures are PNGs");
 }
 
 // File > Save Screenshot (a .bmp of the picture) and Load/Save Memory
