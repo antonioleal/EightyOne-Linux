@@ -241,19 +241,6 @@ static void AddPortCredit(TAbout* about)
         about->ClientHeight = about->ClientHeight + line;
 }
 
-// Linux port: desktop (Breeze) icons for a form's speed buttons.
-struct ButtonIcon
-{
-        TSpeedButton* button;
-        const char* icon;
-};
-
-// Gives each button its desktop icon name (TSpeedButton::IconName).
-template <size_t N> static void SetIcons(const ButtonIcon (&icons)[N])
-{
-        for (const ButtonIcon& i : icons) i.button->IconName = i.icon;
-}
-
 #include <new>
 
 // The splash screen (splashImpl.cpp): upstream's caption for each form as
@@ -372,18 +359,6 @@ void CreateForms()
         FormCreated(ProfilePlot);
         CreateForm(TZX);
         FormCreated(TZX);
-        // Linux port: KDE Plasma (Breeze) icons for the tape buttons, whose
-        // small Windows bitmaps look distorted when scaled.
-        const ButtonIcon tapeIcons[] = {
-                { TZX->NewBtn, "document-new" }, { TZX->OpenBtn, "document-open" },
-                { TZX->SaveBtn, "document-save" }, { TZX->SoundOn, "audio-volume-high" },
-                { TZX->FlashLoadBtn, "quick" }, { TZX->AutoLoadBtn, "media-playlist-play" },
-                { TZX->AutoStartBtn, "media-playlist-repeat" },
-                { TZX->RewEnd, "media-skip-backward" }, { TZX->Rewind, "media-seek-backward" },
-                { TZX->StopBtn, "media-playback-stop" }, { TZX->PlayBtn, "media-playback-start" },
-                { TZX->FForward, "media-seek-forward" }, { TZX->FFEnd, "media-skip-forward" },
-        };
-        SetIcons(tapeIcons);
         CreateForm(EditPauseForm);
         FormCreated(EditPauseForm);
         CreateForm(EditArchiveInfo);
@@ -398,18 +373,6 @@ void CreateForms()
         FormCreated(EditGeneralForm);
         CreateForm(WavLoad);
         FormCreated(WavLoad);
-        const ButtonIcon wavIcons[] = {       // as the Tape Manager's
-                { WavLoad->NewWav1, "document-new" }, { WavLoad->OpenWav1, "document-open" },
-                { WavLoad->SavWav1, "document-save" }, { WavLoad->SoundOn, "audio-volume-high" },
-                { WavLoad->ConvertNextBlock1, "document-export" },
-                { WavLoad->AutoStartStop1, "media-playlist-repeat" },
-                { WavLoad->AutoloadonInsert1, "media-playlist-play" },
-                { WavLoad->RewStart, "media-skip-backward" }, { WavLoad->Rewind, "media-seek-backward" },
-                { WavLoad->PlayBtn, "media-playback-start" }, { WavLoad->StopBtn, "media-playback-stop" },
-                { WavLoad->RecordBtn, "media-record" },
-                { WavLoad->FastForward, "media-seek-forward" }, { WavLoad->FFEnd, "media-skip-forward" },
-        };
-        SetIcons(wavIcons);
         CreateForm(ZipFile);
         FormCreated(ZipFile);
         // Its LoadSettings restores the outer size; the GUI sizes forms by

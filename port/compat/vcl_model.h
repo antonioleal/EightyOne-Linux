@@ -794,9 +794,6 @@ public:
         bool AllowAllUp;                // a group may have no button down
         TBitmap* InactiveGlyph;         // TOffice97Button's picture (same as Glyph)
         TBitmap* Glyph;                 // the button's picture
-        // Linux port: a desktop icon (freedesktop name, looked up in the
-        // Breeze theme) shown instead of the glyph when it is installed.
-        AnsiString IconName;
 private:
         TBitmap glyph_;
 };

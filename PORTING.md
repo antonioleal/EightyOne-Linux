@@ -288,7 +288,8 @@ The other pictures the port shows are PNGs the same way:
 `port/resources/pictures/FORM.NAME.png` (copies in `tools/pictures`)
 replaces the picture or button glyph NAME of form FORM: the hardware
 dialog's machine buttons, the tape manager's and wave loader's buttons
-(shown when no Breeze icon is installed), the TV Emulation (Artifacts)
+(new drawings, `tools/pictures/tape_icons.py`: upstream's glyphs redrawn
+clean, same subjects and sizes), the TV Emulation (Artifacts)
 dialog's icons and the splash screen.  Those six icons are new drawings
 (`tools/pictures/tv_icons.py`: brightness, contrast, colour, noise,
 ghosting and scan lines on a small TV's screen), shown at upstream's 28
@@ -377,17 +378,10 @@ dialogs, `port/gui/appicon.cpp`); upstream's `icons/zx81.ico` was removed.
 View > Zoom has a port-only **300%** item (`N3001`, Ctrl+F3 - the key left
 free by upstream's Ctrl+F1/F2/F4), created in the `TForm1` constructor
 between 200% and 400% and saved as `N3001` in `[MAIN]` (upstream ignores the
-key).  The Tape Manager's and the Wav Loader's buttons show KDE Plasma (Breeze) icons instead of
-upstream's small bitmaps, which looked distorted when scaled: a port-only
-`TSpeedButton::IconName` (freedesktop icon name, set in forms.cpp) that
-FormView loads through GTK from the `breeze` theme (`breeze-dark` on a dark
-desktop, then the desktop's own theme), falling back to the bitmap if no
-theme has it.  New/Open/Save: `document-new/open/save`; sound:
-`audio-volume-high`; flash load: `quick`; auto start/stop:
-`media-playlist-repeat`; auto LOAD: `media-playlist-play`; transport:
-`media-skip/seek-backward`, `media-playback-stop/start`,
-`media-seek/skip-forward`; the Wav Loader's also `media-record` and
-`document-export` (convert the next block to TZX).
+key).  The Tape Manager's and the Wave Loader's buttons show the
+port's own icons (see "Pictures" above: upstream's small glyphs redrawn
+as vector drawings by `tools/pictures/tape_icons.py`), not the desktop's
+icon theme: every picture the program shows is in the project.
 
 Tooltips: every form control with a `Hint` shows it on hover.  FormView
 sets a widget's tooltip only when the text changes - setting it on each

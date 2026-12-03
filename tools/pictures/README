@@ -26,6 +26,9 @@ The TV Emulation dialog's six icons (Artifacts.Image1-6: brightness,
 contrast, colour, noise, ghosting, scan lines, each on a small TV's
 screen) are new drawings, not upstream's: tools/pictures/tv_icons.py
 writes them as svg/Artifacts.ImageN.svg and draws them with rsvg-convert
-(112 pixels, the dialog's 28 four times).  bmp2png.py leaves them alone.
+(112 pixels, the dialog's 28 four times).  The Tape Manager's and Wave
+Loader's button icons (TZX.*, WavLoad.*) are upstream's glyphs redrawn
+clean, same subjects and sizes: tools/pictures/tape_icons.py, the same
+way.  bmp2png.py leaves both alone.
 
 The keyboard maps work the same way, see tools/keyboards/README.

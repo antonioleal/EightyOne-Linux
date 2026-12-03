@@ -368,50 +368,6 @@ private:
         bool down_, hover_, pressed_;   // Down; pointer over it; mouse button held on it
 };
 
-// A KDE Plasma (Breeze) icon by its freedesktop name, 'size' pixels square;
-// breeze-dark on a dark desktop, else the desktop's own theme; null if none
-// has it.  Loaded through GTK, which renders Breeze's CSS-coloured SVGs.
-wxBitmap ThemeIcon(const AnsiString& name, int size)
-{
-#ifdef EO_HAVE_GTK3
-        static GtkIconTheme* breeze = NULL;
-        if (!breeze)
-        {
-                wxColour bg = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNFACE);
-                bool dark = bg.Red() * 299 + bg.Green() * 587 + bg.Blue() * 114 < 128000;
-                breeze = gtk_icon_theme_new();
-                gtk_icon_theme_set_custom_theme(breeze, dark ? "breeze-dark" : "breeze");
-        }
-        GdkPixbuf* pixbuf = NULL;
-        for (GtkIconTheme* theme : { breeze, gtk_icon_theme_get_default() })
-        {
-                pixbuf = gtk_icon_theme_load_icon(theme, name.c_str(), size, GTK_ICON_LOOKUP_FORCE_SIZE, NULL);
-                if (pixbuf) break;
-        }
-        if (!pixbuf) return wxNullBitmap;
-
-        // Copy into a wxImage (RGB + alpha).
-        int w = gdk_pixbuf_get_width(pixbuf), h = gdk_pixbuf_get_height(pixbuf);
-        int channels = gdk_pixbuf_get_n_channels(pixbuf), stride = gdk_pixbuf_get_rowstride(pixbuf);
-        bool alpha = gdk_pixbuf_get_has_alpha(pixbuf);
-        const guchar* px = gdk_pixbuf_get_pixels(pixbuf);
-        wxImage image(w, h);
-        if (alpha) image.InitAlpha();
-        for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                        const guchar* p = px + y * stride + x * channels;
-                        image.SetRGB(x, y, p[0], p[1], p[2]);
-                        if (alpha) image.SetAlpha(x, y, p[3]);
-                }
-        g_object_unref(pixbuf);
-        return wxBitmap(image);
-#else
-        (void)name; (void)size;
-        return wxNullBitmap;
-#endif
-}
-
 // What code drew on a bitmap's canvas (e.g. the ZX printer's paper),
 // 'size' pixels (scaled to fit).
 wxBitmap CanvasBitmap(TCanvas* canvas, wxSize size)
@@ -1123,10 +1079,7 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
         {
                 // Upstream code manages Down itself (e.g. the machine
                 // buttons), so a click only fires the event.
-                wxBitmap glyph;
-                if (!sb->IconName.IsEmpty())    // a desktop icon (16 or 22 pixels, as fits)
-                        glyph = ThemeIcon(sb->IconName, std::min(size.x, size.y) >= 30 ? 22 : 16);
-                if (!glyph.IsOk()) glyph = GlyphBitmap(sb->Glyph, scale_);
+                wxBitmap glyph = GlyphBitmap(sb->Glyph, scale_);
                 if (glyph.IsOk() && c->Caption.IsEmpty())
                 {
                         GlyphButton* g = new GlyphButton(parent, glyph, pos, size);
