@@ -9,8 +9,7 @@ Two kinds:
   (zx81kb ...): port/resources/keyboards/NAME.png, with a copy to edit by
   hand in tools/keyboards/png.  Kept opaque.
 - The other pictures the program shows (PICTURES below: the hardware
-  dialog's machine buttons, the tape buttons, the Artifacts dialog's
-  pictures, the splash screen), NAME FORM.COMPONENT (HW.ZX80Btn ...):
+  dialog's machine buttons, the tape buttons, the splash screen), NAME FORM.COMPONENT (HW.ZX80Btn ...):
   port/resources/pictures/NAME.png, with a copy in tools/pictures.  Button
   pictures and transparent TImages get an alpha channel: the bottom-left
   pixel's colour is transparent, as in Delphi.
@@ -43,10 +42,11 @@ KEYBOARD_FORMS = ("Keyboard_.dfm", "Keypad_.dfm", "KeyboardFunctions_.dfm")
 # The other forms whose pictures the program shows.  Left out: the About
 # box's pictures and the hardware dialog's ZXpand "i", which the port
 # replaces with its own (port/resources/zx81.png, info.png; forms.cpp),
-# and what the port never loads (image lists, form icons, a button's
+# the TV Emulation dialog's icons (Artifacts_.dfm: new ones, drawn by
+# tools/pictures/tv_icons.py), and what the port never loads (image lists, form icons, a button's
 # down or disabled picture).
 PICTURE_FORMS = ("HW_.dfm", "tzx/TZXMan.dfm", "wavtape/wavload_.dfm",
-                 "Artifacts_.dfm", "SplashScreen.dfm")
+                 "SplashScreen.dfm")
 NOT_SHOWN = {"HW.ZXpandEmulationInfo"}
 
 

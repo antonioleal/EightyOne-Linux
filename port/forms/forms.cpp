@@ -435,13 +435,6 @@ void CreateForms()
         FSSettings->GroupBox1->Top = FSSettings->GroupBox1->Top - 40;
         FSSettings->OK->Top = FSSettings->OK->Top - 40;
         FSSettings->ClientHeight = FSSettings->ClientHeight - 40;
-        // The slider icons at half size, centred above their sliders.
-        for (TImage* icon : { Artifacts->Image1, Artifacts->Image2, Artifacts->Image3,
-                              Artifacts->Image4, Artifacts->Image5, Artifacts->Image6 })
-        {
-                icon->DisplayScale = 0.5;
-                icon->Center = true;
-        }
         CreateForm(ZX97Dialog);
         FormCreated(ZX97Dialog);
         CreateForm(IF1);

@@ -288,8 +288,11 @@ The other pictures the port shows are PNGs the same way:
 `port/resources/pictures/FORM.NAME.png` (copies in `tools/pictures`)
 replaces the picture or button glyph NAME of form FORM: the hardware
 dialog's machine buttons, the tape manager's and wave loader's buttons
-(shown when no Breeze icon is installed), the Artifacts dialog's
-pictures and the splash screen.  `tools/bmp2png.py` makes them from the
+(shown when no Breeze icon is installed), the TV Emulation (Artifacts)
+dialog's icons and the splash screen.  Those six icons are new drawings
+(`tools/pictures/tv_icons.py`: brightness, contrast, colour, noise,
+ghosting and scan lines on a small TV's screen), shown at upstream's 28
+pixels (no longer at half size as the old ones were).  `tools/bmp2png.py` makes them from the
 .dfm, four times enlarged with Scale2x, the glyphs' transparent colour
 (the bottom-left pixel's, as in Delphi) made an alpha channel.  The
 table is the same (`portPictures`); `UsePortPictures` is called for every

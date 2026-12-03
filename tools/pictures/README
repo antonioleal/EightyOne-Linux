@@ -8,7 +8,7 @@ forms are shown by the program from PNGs:
     tools/pictures/FORM.NAME.png            a copy of it, to edit by hand
 
 FORM is the form's name and NAME the picture's or button's (HW.ZX80Btn,
-TZX.PlayBtn, WavLoad.RecordBtn, Artifacts.Image1, Splash.Image1 ...).
+TZX.PlayBtn, WavLoad.RecordBtn, Splash.Image1, Artifacts.Image1 ...).
 CMake embeds every PNG of port/resources/pictures; the program puts each
 in place of the .bmp when the form is created.
 
@@ -21,5 +21,11 @@ bitmap's; keep that ratio when editing one (or the picture changes size).
 To change one: edit tools/pictures/FORM.NAME.png and copy it over
 port/resources/pictures/FORM.NAME.png.  tools/bmp2png.py FORM.NAME makes
 it again from upstream's bitmap, overwriting both.
+
+The TV Emulation dialog's six icons (Artifacts.Image1-6: brightness,
+contrast, colour, noise, ghosting, scan lines, each on a small TV's
+screen) are new drawings, not upstream's: tools/pictures/tv_icons.py
+writes them as svg/Artifacts.ImageN.svg and draws them with rsvg-convert
+(112 pixels, the dialog's 28 four times).  bmp2png.py leaves them alone.
 
 The keyboard maps work the same way, see tools/keyboards/README.
