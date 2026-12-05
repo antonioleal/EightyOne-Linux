@@ -4,9 +4,6 @@ A native Linux and macOS port of **EightyOne 1.41**, the Sinclair ZX80 /
 ZX81 / ZX Spectrum emulator by Michael D Wynne, Charlie Robson and Paul
 Farrow. It is not an official release of EightyOne.
 
-EightyOne+ joins the former EightyOne-Linux and EightyOne-macOS projects
-in one source tree.
-
 The original is a Windows program written with Borland C++ Builder and the
 VCL. This port builds the original emulator sources with GCC or Clang and
 CMake, and runs them in a wxWidgets 3.2 window (GTK 3 on Linux, Cocoa on
@@ -169,11 +166,6 @@ Each script builds the source tree it lives in, as it is on disk; no
 source tarball is needed. All of them install the program as `/usr/bin/eightyone`. Its ROMs, documentation
 and examples go to `/usr/share/eightyone`, and a desktop menu entry with an
 icon is added.
-
-The packages were called `EightyOne-Linux` (Slackware) and
-`eightyone-linux` before. The Debian, Mint and Arch packages replace the
-old one when installed; on Slackware, upgrade with
-`upgradepkg EightyOne-Linux%EightyOnePlus-1.41-x86_64-1_SBo.tgz`.
 
 To install without a package:
 

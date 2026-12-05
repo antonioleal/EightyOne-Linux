@@ -51,8 +51,7 @@ and `eo-gamepad-tests` (SDL3 virtual gamepads).
 
 ## macOS port
 
-The macOS port began as a copy of the Linux port (then EightyOne-macOS,
-now merged back).  It built almost as it was: the emulation core needed four
+The Linux code built on macOS almost as it was: the emulation core needed four
 small fixes, the front end a handful of `__APPLE__` / `__WXOSX__` branches,
 and the build and packaging were redone for an app bundle.
 
@@ -87,7 +86,7 @@ case (`git ls-files | sort -f | uniq -di` lists none).
   `cu.Bluetooth-Incoming-Port` and `cu.debug-console`.
 - `port/tests/core_tests.cpp`: `bind()` resolved to `std::bind` with
   libc++; now `::bind`.
-- The About box credit says "(macOS Port)" on a Mac (`AddPortCredit`).
+- The About box credit says "for macOS" on a Mac (`AddPortCredit`).
 
 ### Host calls
 
@@ -226,14 +225,14 @@ if set).  A debugger is run as `lldb` from `build/`.
 
 ## Names
 
-The project is **EightyOne+** (GitHub: `antonioleal/EightyOnePlus`); it
-joins the former EightyOne-Linux and EightyOne-macOS.  The name shows in
+The project is **EightyOne+** (GitHub: `antonioleal/EightyOnePlus`).  The
+name shows in
 the window title ("EightyOne+ - ZX81"), the desktop entry, the macOS app's
 menu (`CFBundleName`), the About box ("© 2026 Antonio Leal (EightyOne+
 for Linux)", or "for macOS") and the disk image.  Where a `+` is not
 allowed or awkward it is written `EightyOnePlus` / `eightyoneplus`
 (packages, bundle id, file names).  What upstream calls EightyOne keeps
-its name, so existing installations carry on: the command `eightyone`,
+its name: the command `eightyone`,
 `EightyOne.app`, the settings folder (`~/.config/EightyOne`,
 `~/Library/Application Support/EightyOne`), `EightyOne.ini`, the data
 directory `/usr/share/eightyone`, and the `EO_LINUX_PORT` guards in
@@ -611,7 +610,7 @@ The About box is upstream's `About_.cpp` (compiled with `GetVersionNumber`
 from forms.cpp instead of Win32 version resources), with its pictures
 (`TImage` `Picture.Data`), bold/underlined/coloured labels and the clickable
 link, plus one line added by the port under the last copyright line:
-"© 2026 Antonio Leal (Linux Port)", or "(macOS Port)" on a Mac
+"© 2026 Antonio Leal (EightyOne+ for Linux)", or "for macOS" on a Mac
 (`AddPortCredit` in forms.cpp).
 
 ## ZX97 options and the tape block editors
@@ -711,12 +710,8 @@ names find `MENU.p` and a file in a mixed-case folder.
 `packages/Slackware/` holds the SlackBuild of the EightyOnePlus package
 (`EightyOnePlus.SlackBuild`,
 `slack-desc`, `EightyOnePlus.info`, `README`, `doinst.sh`; SBo template,
-`EightyOnePlus-1.41-x86_64-1_SBo.tgz`, about 4 MB).  It was
-`EightyOne-Linux` before the Linux and macOS ports were joined:
-`upgradepkg EightyOne-Linux%EightyOnePlus-...tgz` replaces it.  Package
-names are written without the `+` (SlackBuilds, GitHub and file names).
-The program is still `eightyone` and its settings stay in
-`~/.config/EightyOne`, so nothing is lost moving from the old package.  It builds the
+`EightyOnePlus-1.41-x86_64-1_SBo.tgz`, about 4 MB).  Package names are
+written without the `+` (SlackBuilds, GitHub and file names).  It builds the
 source tree it lives in (`../..`, as it is on disk), as do the Debian, Mint
 and Arch scripts: all four copy it with the same `tar` exclusions (git data,
 build output, `packages/`, the top-level upstream zips, the files
@@ -984,9 +979,7 @@ which copies the local source tree (`../..`) to a build directory, adds `debian/
 cmake, pkgconf, python3, zlib1g-dev, libwxgtk3.2-dev, libgtk-3-dev,
 libsdl3-dev, so Debian 13 "trixie" or later (SDL3).  The Debian package
 name is lowercase, `eightyoneplus` (the Slackware one is
-`EightyOnePlus`); the command is `eightyone`.  It was `eightyone-linux`
-(1.41-1): the control file's `Provides`, `Replaces` and `Breaks` let
-1.41-2 take its place on an upgrade.  The package's tests are
+`EightyOnePlus`); the command is `eightyone`.  The package's tests are
 skipped (the core tests need the installed data directory); desktop and
 icon caches are updated by dpkg's triggers.  Not built here (no dpkg on
 Slackware): I build and test it on Debian 13.
@@ -1015,8 +1008,7 @@ tree to `eightyoneplus-1.41/` next to the PKGBUILD in a build directory
 and runs `makepkg --syncdeps` (and `--install`, unless `--noinstall`).  The
 PKGBUILD builds from that copy (`$startdir`), so its only source entry is
 the licence file (its SHA-256 is in the PKGBUILD: update it when the file
-changes).  `provides`, `conflicts` and `replaces` take the place of the
-former `eightyone-linux` package.  The licences go to `/usr/share/licenses/eightyoneplus`,
+changes).  The licences go to `/usr/share/licenses/eightyoneplus`,
 the rest of the layout is as in the other packages.  Tests skipped as in
 Debian.
 
