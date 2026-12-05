@@ -1066,6 +1066,14 @@ Windows).  Test: the picture is replaced and the manual's URL is there.
 
 ## Next steps
 
+- **SDL3 3.4.22** (installed on the Slackware machine): move the pinned
+  copies up to it.  macOS: `SDL_VERSION` and its SHA-256 in
+  `tools/macos/build-deps.sh` (3.4.20; the `deps/macos` stamp then
+  rebuilds it) and `packages/macOS/LICENSES.txt`.  Linux Mint: the
+  tarball, SHA-256 and `debian/changelog` in `packages/Mint/sdl3`
+  (3.4.18), `packages/Mint/README` and the "Linux Mint package" section
+  here.  Then build and test on Linux and macOS.
+
 macOS, still to try:
 
 - Sound (SDL3 audio) and game controllers on a Mac with them; the gamepad
