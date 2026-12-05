@@ -1224,13 +1224,21 @@ static void testZXpandNames(const std::string& config)
         FILE* f = fopen((card + "Games/PacMan.p").c_str(), "wb");
         if (f) fclose(f);
 
+        // "Finds" means: the path given back is that file or folder.  A
+        // case-insensitive file system (macOS's default) finds it as spelt,
+        // so there the ZX81's spelling may come back unchanged.
+        auto same = [](const char* a, const std::string& b) {
+                struct stat sa, sb;
+                return a && stat(a, &sa) == 0 && stat(b.c_str(), &sb) == 0 &&
+                       sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
+        };
         SetRoot("ZXpand_SD_Card");
         const char* p = createFullPath("MENU.P");
-        CHECK(p && std::string(p) == card + "MENU.p", "MENU.P finds the card's MENU.p (boot program)");
+        CHECK(same(p, card + "MENU.p"), "MENU.P finds the card's MENU.p (boot program)");
         p = createFullPath("/GAMES/PACMAN.P");
-        CHECK(p && std::string(p) == card + "Games/PacMan.p", "/GAMES/PACMAN.P finds Games/PacMan.p");
+        CHECK(same(p, card + "Games/PacMan.p"), "/GAMES/PACMAN.P finds Games/PacMan.p");
         p = createFullPath("GAMES");
-        CHECK(p && std::string(p) == card + "Games/", "GAMES finds the folder Games");
+        CHECK(same(p, card + "Games"), "GAMES finds the folder Games");
         p = createFullPath("NEW.P");
         CHECK(p && std::string(p) == card + "NEW.P", "a new file keeps the name given");
         p = createFullPath("/NOFOLDER/menu.p");
