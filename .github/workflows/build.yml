@@ -1,0 +1,185 @@
+# Builds and tests EightyOne+ on every push:
+#   linux  Debian 13 and Arch Linux (containers on GitHub's Ubuntu runner,
+#          whose Ubuntu 24.04 has no SDL3): build, tests, the same screens
+#          as on the Mac, the program started under Xvfb, and each
+#          distribution's own package, built and installed.
+#   macos  GitHub's Apple Silicon Macs: build, tests natively (arm64), the
+#          same screens as on Intel, the app started, and the disk image.
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:      # the "Run workflow" button in the Actions tab
+
+env:
+  # Screens drawn by eightyone-headless on an Intel Mac (x86_64) and on
+  # Linux (x86_64).  The emulation is deterministic, so every system must
+  # draw the same pixels.
+  ZX81_SHA256: d872d21917a7ca123f8a0620f53e76b9cbb3944ccfd563b30fa69000356d1713
+  SPEC48_SHA256: 67bd4fe824e1f63893d4945c84c1471d29387f79ca137e7a1951ce2030685530
+
+jobs:
+  linux:
+    name: ${{ matrix.distro }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian-13
+            image: debian:trixie
+          - distro: arch
+            image: archlinux:latest
+    steps:
+      # Before the checkout, so that it uses git.
+      - name: Build dependencies
+        run: |
+          if [ -f /etc/debian_version ]; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              build-essential cmake pkgconf python3 zlib1g-dev \
+              libwxgtk3.2-dev libgtk-3-dev libsdl3-dev \
+              git ca-certificates xvfb xauth procps devscripts equivs sudo
+          else
+            pacman -Syu --noconfirm --needed \
+              base-devel cmake python pkgconf wxwidgets-gtk3 sdl3 \
+              git xorg-server-xvfb xorg-xauth procps-ng sudo
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Machine
+        run: |
+          uname -m
+          cat /etc/os-release
+          g++ --version | head -1
+          pkg-config --modversion sdl3
+
+      - name: Build and test
+        run: ./build.sh -t
+
+      - name: Same screens as on the Mac
+        run: |
+          mkdir -p screens
+          build/eightyone-headless --machine zx81 --frames 300 --type 'p2+2|' --ppm screens/zx81.ppm
+          build/eightyone-headless --machine spec48 --frames 300 --ppm screens/spec48.ppm
+          echo "$ZX81_SHA256  screens/zx81.ppm" | sha256sum -c -
+          echo "$SPEC48_SHA256  screens/spec48.ppm" | sha256sum -c -
+
+      # The program runs for 15 seconds on a virtual screen, without sound.
+      - name: Start the program
+        env:
+          SDL_AUDIO_DRIVER: dummy
+        run: |
+          xvfb-run -a -s '-screen 0 1280x1024x24' sh -c '
+            build/eightyone & pid=$!
+            sleep 15
+            kill -0 $pid
+            kill $pid'
+          crash="${XDG_CONFIG_HOME:-$HOME/.config}/EightyOne/crash.log"
+          if [ -f "$crash" ]; then cat "$crash"; exit 1; fi
+
+      - name: Package
+        run: |
+          mkdir -p packages-out
+          if [ -f /etc/debian_version ]; then
+            OUTPUT=$PWD/packages-out packages/Debian/build-deb.sh
+            apt-get install -y ./packages-out/eightyoneplus_*.deb
+            dpkg -s eightyoneplus | head -3
+          else
+            # makepkg refuses root: build as a user of its own.
+            useradd -m builder
+            echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+            chmod 777 packages-out
+            sudo -u builder env OUTPUT=$PWD/packages-out packages/Arch/build-pkg.sh --noinstall
+            pacman -U --noconfirm packages-out/eightyoneplus-*.pkg.tar.zst
+            pacman -Qi eightyoneplus | head -3
+          fi
+          test -x /usr/bin/eightyone
+          test -d /usr/share/eightyone/ROMs
+          test -f /usr/share/applications/eightyone.desktop
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: linux-${{ matrix.distro }}
+          path: |
+            screens/
+            packages-out/
+          if-no-files-found: ignore
+
+  macos:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both Apple Silicon (arm64); GitHub's free macOS runners as of
+        # 2026-11 (see github.com/actions/runner-images).
+        os: [macos-15, macos-26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Machine
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          sysctl -n machdep.cpu.brand_string
+          test "$(uname -m)" = arm64
+
+      # wxWidgets, SDL3 (and CMake, if needed) built by tools/macos/*.sh.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: |
+            deps/downloads
+            deps/macos
+            deps/cmake
+          key: deps-${{ matrix.os }}-${{ hashFiles('tools/macos/build-deps.sh', 'tools/macos/get-cmake.sh') }}
+
+      - name: Build and test
+        run: ./build.sh -t
+
+      - name: Universal program
+        run: |
+          lipo -info build/EightyOne.app/Contents/MacOS/EightyOne
+          lipo build/EightyOne.app/Contents/MacOS/EightyOne -verify_arch arm64 x86_64
+          otool -L build/EightyOne.app/Contents/MacOS/EightyOne
+
+      - name: Same screens as on Intel
+        run: |
+          mkdir -p screens
+          arch -arm64 build/eightyone-headless --machine zx81 --frames 300 --type 'p2+2|' --ppm screens/zx81.ppm
+          arch -arm64 build/eightyone-headless --machine spec48 --frames 300 --ppm screens/spec48.ppm
+          for m in zx81 spec48; do sips -s format png screens/$m.ppm --out screens/$m.png >/dev/null; done
+          echo "$ZX81_SHA256  screens/zx81.ppm" | shasum -a 256 -c -
+          echo "$SPEC48_SHA256  screens/spec48.ppm" | shasum -a 256 -c -
+
+      - name: Start the app
+        run: |
+          open build/EightyOne.app
+          sleep 15
+          pgrep -lx EightyOne
+          screencapture -x screens/app.png || echo "no screenshot (screen recording not allowed)"
+          crash="$HOME/Library/Application Support/EightyOne/crash.log"
+          if [ -f "$crash" ]; then cat "$crash"; exit 1; fi
+          pkill -x EightyOne
+
+      - name: Disk image
+        if: matrix.os == 'macos-26'
+        run: packages/macOS/make-dmg.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: screens-${{ matrix.os }}
+          path: screens/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: matrix.os == 'macos-26'
+        with:
+          name: EightyOnePlus-dmg
+          path: EightyOnePlus-*.dmg

@@ -31,7 +31,17 @@ menu item of the Windows version is available.
 | Upstream forms in the GUI (`port/gui/formview.cpp`) | generic: any headless form is shown as a wx dialog built from its .dfm (scaled to the GTK or Cocoa font); input drives the upstream event handlers and the widgets follow the model; menus, grids, list views, tool bars, glyphs, canvases (GDI emulation), question boxes |
 | Help: documentation, examples, release history, About, splash screen | working |
 | Packages | Slackware (`packages/Slackware`, used; also built on -current), Debian 13 (`packages/Debian`), Linux Mint 22 (`packages/Mint`, with its own SDL3 packages) and Arch Linux (`packages/Arch`): I ran first tests on each |
-| macOS app and disk image | `EightyOne.app` (universal), `packages/macOS/make-dmg.sh`; checked on an Intel iMac (macOS 14): ZX81 typing, menus, Hardware and debugger windows, Spectrum games; built and tested on Apple Silicon by GitHub Actions (`.github/workflows/macos.yml`) |
+| macOS app and disk image | `EightyOne.app` (universal), `packages/macOS/make-dmg.sh`; checked on an Intel iMac (macOS 14): ZX81 typing, menus, Hardware and debugger windows, Spectrum games; built and tested on Apple Silicon by GitHub Actions (`.github/workflows/build.yml`) |
+
+Continuous integration: `.github/workflows/build.yml` runs on every push
+(see the Actions tab on GitHub).  Linux: Debian 13 and Arch Linux
+containers (GitHub's Ubuntu 24.04 has no SDL3) build with `./build.sh -t`,
+draw the ZX81 and Spectrum 48K test screens with `eightyone-headless` and
+compare them with the Mac's (same SHA-256), run the program for 15 seconds
+under Xvfb (no crash log allowed), and build and install their own package
+(`eightyoneplus`, kept as a download with the screens).  macOS: the same on
+GitHub's Apple Silicon Macs (macOS 15 and 26), plus a check that the
+program is universal, and the disk image.
 
 Tests: `ctest` in the build directory runs `eo-core-tests` (one test per
 feature, 29: Z80 core, machines booting, tapes and listings,
