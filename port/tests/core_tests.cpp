@@ -1217,6 +1217,10 @@ static void testZXpandNames(const std::string& config)
         printf("zxpand-names\n");
         std::string card = config + "/ZXpand_SD_Card/";
         mkdir((card + "Games").c_str(), 0755);
+        // The paths come back without "//" or "/./" (a $TMPDIR ending in
+        // '/', as on macOS, puts one in 'config'): compare with the same.
+        for (size_t i; (i = card.find("/./")) != std::string::npos; ) card.erase(i, 2);
+        for (size_t i; (i = card.find("//")) != std::string::npos; ) card.erase(i, 1);
         FILE* f = fopen((card + "Games/PacMan.p").c_str(), "wb");
         if (f) fclose(f);
 

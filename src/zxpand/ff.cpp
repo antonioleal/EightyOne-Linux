@@ -99,12 +99,20 @@ const char* createFullPath(const char *path)
    }
 
 #ifdef EO_LINUX_PORT
-   // Names on the card match whatever their case, as on Windows.
+   // Names on the card match whatever their case, as on Windows.  The
+   // root is measured as _fullpath writes it ("//" and "." removed, as in
+   // a $TMPDIR ending in '/' on macOS), else the matching would start
+   // inside a name.
    {
       extern void dirMatchCase(char* path, size_t rootLen);
-      size_t rootLen = strlen(zxpandSDCardFolderRoot);
-      if (strlen(tempPath) >= rootLen)
-         dirMatchCase(tempPath, rootLen);
+      char root[4096];
+      if (_fullpath(root, zxpandSDCardFolderRoot, sizeof(root)) != NULL)
+      {
+         size_t len = strlen(root);
+         size_t rootLen = len && root[len - 1] == '/' ? len : len + 1;   // with its '/'
+         if (strlen(tempPath) >= rootLen && strncmp(tempPath, root, len) == 0)
+            dirMatchCase(tempPath, rootLen);
+      }
    }
 #endif
 
