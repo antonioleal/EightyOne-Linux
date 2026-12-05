@@ -1,5 +1,7 @@
-eightyone-linux (1.41-1) unstable; urgency=medium
+eightyoneplus (1.41-2) unstable; urgency=medium
 
-  * Native Linux port (wxWidgets 3.2, SDL3) of EightyOne 1.41.
+  * EightyOne+: the Linux and macOS ports joined in one source tree.  The
+    package is renamed from eightyone-linux, which it replaces.
 
- -- Antonio Leal <antonioleal@yahoo.com>  Sat, 28 Nov 2026 23:58:30 +0000
+ -- Antonio Leal <antonioleal@yahoo.com>  Sat, 05 Dec 2026 12:00:00 +0000
+

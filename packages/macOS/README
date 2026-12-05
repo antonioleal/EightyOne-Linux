@@ -1,8 +1,8 @@
-EightyOne-macOS - disk image
-============================
+EightyOne+ for macOS - disk image
+=================================
 
 make-dmg.sh builds EightyOne.app from this source tree, as it is on disk,
-and puts it on a disk image (EightyOne-macOS-<version>.dmg) together with
+and puts it on a disk image (EightyOnePlus-<version>.dmg) together with
 a link to /Applications.  The app is universal: it runs on Apple Silicon
 and Intel Macs, macOS 11 (Big Sur) or later.  It needs nothing installed:
 wxWidgets and SDL3 are linked into it, and the ROMs, examples and

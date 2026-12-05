@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build (and install) the EightyOne-Linux package for Arch Linux.
+# Build (and install) the EightyOne+ package for Arch Linux.
 #
 #   sudo pacman -S --needed base-devel
 #   packages/Arch/build-pkg.sh             # builds the package, installs
@@ -12,7 +12,7 @@
 # (makepkg refuses root).
 set -e
 cd "$(dirname "$0")"; CWD=$(pwd)
-NAME=eightyone-linux
+NAME=eightyoneplus
 VERSION=1.41
 TMP=${TMP:-/tmp/pkg-eightyone}
 OUTPUT=${OUTPUT:-/tmp}
@@ -21,14 +21,14 @@ INSTALL=yes
 
 rm -rf "$TMP"
 mkdir -p "$TMP" "$OUTPUT"
-# The source: the EightyOne-Linux source tree this script lives in
+# The source: the EightyOne+ source tree this script lives in
 # (packages/Arch, so ../..), as it is on disk, edits included.  Left
 # out: git data, build output, the packaging itself, the upstream release
 # zips in the top directory and the files .gitignore keeps out.  (No
 # wildcard here matches a "/", so ./*.zip is the top directory only.)
 SRCTREE=$(cd "$CWD/../.." && pwd)
 if [ ! -f "$SRCTREE/CMakeLists.txt" ] || [ ! -d "$SRCTREE/src" ] || [ ! -d "$SRCTREE/port" ]; then
-  echo "No EightyOne-Linux source tree in $SRCTREE: run this script from its place in the tree (packages/Arch)" >&2
+  echo "No EightyOne+ source tree in $SRCTREE: run this script from its place in the tree (packages/Arch)" >&2
   exit 1
 fi
 mkdir -p "$TMP/$NAME-$VERSION"

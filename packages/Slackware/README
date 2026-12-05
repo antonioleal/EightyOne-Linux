@@ -1,4 +1,4 @@
-EightyOne-Linux (Sinclair ZX80/ZX81/ZX Spectrum emulator)
+EightyOne+ (Sinclair ZX80/ZX81/ZX Spectrum emulator)
 
 EightyOne emulates the Sinclair ZX80, ZX81 and ZX Spectrum range, the
 Timex TS1000/TS1500/TS2068, Lambda 8300, TK85, ZX97 Lite, Jupiter Ace and
@@ -6,7 +6,7 @@ other machines, with tapes (TZX, TAP, P, WAV), disk and microdrive
 drives, the ZX Printer, joysticks and game controllers, and many sound,
 speech and hi-res graphics interfaces.
 
-EightyOne-Linux is the native Linux port of EightyOne 1.41 by Michael D
+EightyOne+ is the native Linux port of EightyOne 1.41 by Michael D
 Wynne, Charlie Robson and Paul Farrow (wxWidgets 3.2 window, SDL3 sound
 and game controllers).  The program is run as "eightyone"; its ROMs,
 documentation and examples are installed in /usr/share/eightyone.  Each
@@ -17,7 +17,7 @@ the ZXpand SD card.
 Requirements: wxWidgets (3.2, from SBo; wxGTK3 3.0 may stay installed)
 and SDL3.
 
-Source: the SlackBuild builds the EightyOne-Linux source tree it lives in
+Source: the SlackBuild builds the EightyOne+ source tree it lives in
 (packages/Slackware, so ../..), as it is on disk (without its build
 directory and packaging); run it from there.
 

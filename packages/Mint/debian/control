@@ -1,4 +1,4 @@
-Source: eightyone-linux
+Source: eightyoneplus
 Section: otherosfs
 Priority: optional
 Maintainer: Antonio Leal <antonioleal@yahoo.com>
@@ -14,18 +14,21 @@ Standards-Version: 4.7.0
 Homepage: https://sourceforge.net/projects/eightyone-sinclair-emulator
 Rules-Requires-Root: no
 
-Package: eightyone-linux
+Package: eightyoneplus
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
+Provides: eightyone-linux
+Replaces: eightyone-linux (<< 1.41-2)
+Breaks: eightyone-linux (<< 1.41-2)
 Description: Sinclair ZX80/ZX81/ZX Spectrum emulator
  EightyOne emulates the Sinclair ZX80, ZX81 and ZX Spectrum range, the
  Timex TS1000/TS1500/TS2068, Lambda 8300, TK85, ZX97 Lite, Jupiter Ace
  and others, with tapes, disks, microdrives, printers, sound and hi-res
  graphics interfaces.
  .
- This is the native Linux port (wxWidgets/SDL3) of EightyOne 1.41 by
- Michael D Wynne, Charlie Robson and Paul Farrow.  The command is
- eightyone.
+ This is EightyOne+, the native Linux and macOS port (wxWidgets/SDL3)
+ of EightyOne 1.41 by Michael D Wynne, Charlie Robson and Paul Farrow.
+ The command is eightyone.
  .
  This build is for Linux Mint 22 (Ubuntu 24.04), with SDL3 from
- EightyOne-Linux's own libsdl3-0 package.
+ EightyOne+'s own libsdl3-0 package.

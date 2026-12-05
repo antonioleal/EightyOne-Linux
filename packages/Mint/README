@@ -1,4 +1,4 @@
-EightyOne-Linux package for Linux Mint
+EightyOne+ package for Linux Mint
 ======================================
 
 For Linux Mint 22 (Ubuntu 24.04 "noble" base).  Mint 22 has wxWidgets 3.2
@@ -26,10 +26,10 @@ The packages land in /tmp (OUTPUT=... to change).  To install on another
 Mint 22 machine, take both:
 
     sudo apt install /tmp/libsdl3-0_3.4.18-0~mint2_amd64.deb \
-                     /tmp/eightyone-linux_1.41-1~mint22_amd64.deb
+                     /tmp/eightyoneplus_1.41-1~mint22_amd64.deb
     eightyone
 
 The SDL3 packages use the Debian/Ubuntu names (libsdl3-0, libsdl3-dev), so
 a later Mint release's own SDL3 replaces them.  Contents and removal of
-eightyone-linux are as in packages/Debian/README; remove SDL3 with
+eightyoneplus are as in packages/Debian/README; remove SDL3 with
 "sudo apt remove libsdl3-dev libsdl3-0".

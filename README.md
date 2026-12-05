@@ -17,7 +17,8 @@ Windows and the VCL that it uses.
 
 ## Features
 
-- **Machines:**
+- **Machin
+es:**
   - Sinclair ZX80, ZX81 and ZX Spectrum (16K, 48K, 128K, +2, +3 and others)
   - Timex TS1000, TS1500 and TS2068
   - Lambda 8300, TK85, ZX97 Lite, Jupiter Ace and more
@@ -155,19 +156,24 @@ are kept up to date in its `Contents/Resources` at each build.
 
 Packages are the preferred way to install:
 
-- **Slackware:** `packages/Slackware/EightyOne-Linux.SlackBuild` builds an
-  `EightyOne-Linux` package (see `packages/Slackware/README`).
-- **Debian:** `packages/Debian/build-deb.sh` builds an `eightyone-linux`
+- **Slackware:** `packages/Slackware/EightyOnePlus.SlackBuild` builds an
+  `EightyOnePlus` package (see `packages/Slackware/README`).
+- **Debian:** `packages/Debian/build-deb.sh` builds an `eightyoneplus`
   .deb (see `packages/Debian/README`).
-- **Linux Mint:** `packages/Mint/build-deb.sh` builds an `eightyone-linux`
+- **Linux Mint:** `packages/Mint/build-deb.sh` builds an `eightyoneplus`
   .deb, and the SDL3 packages Mint 22 lacks (see `packages/Mint/README`).
 - **Arch Linux:** `packages/Arch/build-pkg.sh` builds and installs an
-  `eightyone-linux` package with makepkg (see `packages/Arch/README`).
+  `eightyoneplus` package with makepkg (see `packages/Arch/README`).
 
 Each script builds the source tree it lives in, as it is on disk; no
 source tarball is needed. All of them install the program as `/usr/bin/eightyone`. Its ROMs, documentation
 and examples go to `/usr/share/eightyone`, and a desktop menu entry with an
 icon is added.
+
+The packages were called `EightyOne-Linux` (Slackware) and
+`eightyone-linux` before. The Debian, Mint and Arch packages replace the
+old one when installed; on Slackware, upgrade with
+`upgradepkg EightyOne-Linux%EightyOnePlus-1.41-x86_64-1_SBo.tgz`.
 
 To install without a package:
 
@@ -179,7 +185,7 @@ sudo cmake --install build
 
 ### macOS
 
-`packages/macOS/make-dmg.sh` builds a release `EightyOne-macOS-1.41.dmg`;
+`packages/macOS/make-dmg.sh` builds a release `EightyOnePlus-1.41.dmg`;
 open it and drag EightyOne to Applications (see `packages/macOS/README`,
 also for signing). Or copy `build/EightyOne.app` to `/Applications`.
 
@@ -200,7 +206,7 @@ differences:
 - **Keys:** the Control key is the emulator's Ctrl and Option its Alt.
   Command is kept for menu shortcuts. On laptops, F1-F12 may need the fn
   key.
-- **Menus:** Quit (Command-Q) and About EightyOne are in the EightyOne
+- **Menus:** Quit (Command-Q) and About EightyOne are in the EightyOne+
   application menu.
 
 Other details:

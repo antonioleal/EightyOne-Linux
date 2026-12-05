@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # make-dmg.sh - build EightyOne.app (universal: Apple Silicon and Intel) and
-# put it on a disk image, EightyOne-macOS-<version>.dmg.
+# put it on a disk image, EightyOnePlus-<version>.dmg.
 #
 # Usage: packages/macOS/make-dmg.sh [-o DIR]
 #
@@ -39,13 +39,13 @@ done
 JOBS=$(sysctl -n hw.ncpu)
 VERSION=$(sed -n 's/^project(EightyOne VERSION \([0-9.]*\).*/\1/p' "$TOP/CMakeLists.txt")
 APP=$BUILD/EightyOne.app
-DMG=$OUT/EightyOne-macOS-$VERSION.dmg
+DMG=$OUT/EightyOnePlus-$VERSION.dmg
 
 CMAKE=$("$TOP/tools/macos/get-cmake.sh")
 export CMAKE
 "$TOP/tools/macos/build-deps.sh" -j"$JOBS"
 
-echo "==> Building EightyOne-macOS $VERSION (Release, arm64 + x86_64)"
+echo "==> Building EightyOne+ $VERSION (Release, arm64 + x86_64)"
 rm -rf "$APP"
 "$CMAKE" -S "$TOP" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release >/dev/null
 "$CMAKE" --build "$BUILD" -j"$JOBS"
@@ -74,7 +74,7 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 cp "$HERE/LICENSES.txt" "$STAGE/Licences.txt"
 rm -f "$DMG"
-hdiutil create -volname "EightyOne-macOS $VERSION" -srcfolder "$STAGE" \
+hdiutil create -volname "EightyOne+ $VERSION" -srcfolder "$STAGE" \
                -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then

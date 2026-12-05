@@ -47,7 +47,7 @@ Description: Simple DirectMedia Layer 3 (built for Linux Mint 22)
  video framebuffer, audio output, mouse, keyboard and game controllers.
  .
  Linux Mint 22 (Ubuntu 24.04) has no SDL3 package; this one is built from
- the upstream release by EightyOne-Linux's packages/Mint scripts.  It uses
+ the upstream release by EightyOne+'s packages/Mint scripts.  It uses
  the Debian/Ubuntu package names, so a later distribution SDL3 replaces it.
  The audio, video and input back ends are loaded at run time.
 

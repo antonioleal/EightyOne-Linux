@@ -1,4 +1,4 @@
-# Builds EightyOne-macOS on GitHub's Apple Silicon Macs, runs the tests
+# Builds EightyOne+ for macOS on GitHub's Apple Silicon Macs, runs the tests
 # there natively (arm64), checks that the emulator draws exactly what it
 # draws on Intel, starts the app, and makes the disk image.
 name: Apple Silicon
@@ -85,5 +85,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         if: matrix.os == 'macos-26'
         with:
-          name: EightyOne-macOS-dmg
-          path: EightyOne-macOS-*.dmg
+          name: EightyOnePlus-dmg
+          path: EightyOnePlus-*.dmg

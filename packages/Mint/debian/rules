@@ -1,5 +1,5 @@
 #!/usr/bin/make -f
-# Debian build of EightyOne-Linux: CMake, data in /usr/share/eightyone.
+# Debian build of EightyOne+: CMake, data in /usr/share/eightyone.
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
@@ -16,4 +16,4 @@ override_dh_auto_test:
 override_dh_installdocs:
 	dh_installdocs PORTING.md
 	install -m 644 "src/Release history.txt" \
-		debian/eightyone-linux/usr/share/doc/eightyone-linux/release-history.txt
+		debian/eightyoneplus/usr/share/doc/eightyoneplus/release-history.txt

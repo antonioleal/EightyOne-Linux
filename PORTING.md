@@ -148,7 +148,9 @@ On macOS the `eightyone` target is `EightyOne.app` (`MACOSX_BUNDLE`,
 `OUTPUT_NAME EightyOne`):
 
 - `Info.plist` from `port/resources/macos/Info.plist.in`: bundle id
-  `io.github.antonioleal.EightyOne` (`EO_BUNDLE_ID`), version from
+  `io.github.antonioleal.EightyOnePlus` (`EO_BUNDLE_ID`; a cache variable,
+  so a build directory made before keeps the old id: `./build.sh -c`),
+  name "EightyOne+", version from
   `project()`, minimum macOS, Retina capable, and document types for the
   tape, snapshot and listing extensions with `LSHandlerRank` Alternate (it
   offers to open them, never becomes their default application, e.g. for
@@ -177,7 +179,7 @@ source tree as on Linux.
 `packages/macOS/make-dmg.sh` is the macOS counterpart of the Linux packages: it builds a
 Release app in `build-release/`, runs the tests, checks that the program
 is universal (`lipo -verify_arch`), adds `LICENSES.txt` and the GPL to the
-app, signs it, and makes `EightyOne-macOS-1.41.dmg` (the app, a link to
+app, signs it, and makes `EightyOnePlus-1.41.dmg` (the app, a link to
 /Applications and the licences).  Signing is ad hoc by default, so
 Gatekeeper asks on the first launch (right-click > Open); with
 `CODESIGN_IDENTITY` (a Developer ID) it signs with the hardened runtime,
@@ -211,6 +213,21 @@ At run time the app finds its ROMs in its own `Contents/Resources`, or in
 `$EIGHTYONE_DATADIR`, and keeps its settings and its copies of the user's
 folders in `~/Library/Application Support/EightyOne/` (`$XDG_CONFIG_HOME`
 if set).  A debugger is run as `lldb` from `build/`.
+
+## Names
+
+The project is **EightyOne+** (GitHub: `antonioleal/EightyOnePlus`); it
+joins the former EightyOne-Linux and EightyOne-macOS.  The name shows in
+the window title ("EightyOne+ - ZX81"), the desktop entry, the macOS app's
+menu (`CFBundleName`), the About box ("© 2026 Antonio Leal (EightyOne+
+for Linux)", or "for macOS") and the disk image.  Where a `+` is not
+allowed or awkward it is written `EightyOnePlus` / `eightyoneplus`
+(packages, bundle id, file names).  What upstream calls EightyOne keeps
+its name, so existing installations carry on: the command `eightyone`,
+`EightyOne.app`, the settings folder (`~/.config/EightyOne`,
+`~/Library/Application Support/EightyOne`), `EightyOne.ini`, the data
+directory `/usr/share/eightyone`, and the `EO_LINUX_PORT` guards in
+`src/` (on macOS too).
 
 ## Building
 
@@ -681,10 +698,15 @@ component that does not exist as spelt is replaced by a directory entry
 that matches it ignoring case; new files keep the name given.  Test: upper-case
 names find `MENU.p` and a file in a mixed-case folder.
 
-`packages/Slackware/` holds the SlackBuild of the EightyOne-Linux package
-(`EightyOne-Linux.SlackBuild`,
-`slack-desc`, `EightyOne-Linux.info`, `README`, `doinst.sh`; SBo template,
-`EightyOne-Linux-1.41-x86_64-1_SBo.tgz`, about 4 MB).  It builds the
+`packages/Slackware/` holds the SlackBuild of the EightyOnePlus package
+(`EightyOnePlus.SlackBuild`,
+`slack-desc`, `EightyOnePlus.info`, `README`, `doinst.sh`; SBo template,
+`EightyOnePlus-1.41-x86_64-1_SBo.tgz`, about 4 MB).  It was
+`EightyOne-Linux` before the Linux and macOS ports were joined:
+`upgradepkg EightyOne-Linux%EightyOnePlus-...tgz` replaces it.  Package
+names are written without the `+` (SlackBuilds, GitHub and file names).
+The program is still `eightyone` and its settings stay in
+`~/.config/EightyOne`, so nothing is lost moving from the old package.  It builds the
 source tree it lives in (`../..`, as it is on disk), as do the Debian, Mint
 and Arch scripts: all four copy it with the same `tar` exclusions (git data,
 build output, `packages/`, the top-level upstream zips, the files
@@ -951,8 +973,10 @@ which copies the local source tree (`../..`) to a build directory, adds `debian/
 `mk-build-deps` and runs `dpkg-buildpackage -b`.  Build dependencies:
 cmake, pkgconf, python3, zlib1g-dev, libwxgtk3.2-dev, libgtk-3-dev,
 libsdl3-dev, so Debian 13 "trixie" or later (SDL3).  The Debian package
-name is lowercase, `eightyone-linux` (the Slackware one stays
-`EightyOne-Linux`); the command is `eightyone`.  The package's tests are
+name is lowercase, `eightyoneplus` (the Slackware one is
+`EightyOnePlus`); the command is `eightyone`.  It was `eightyone-linux`
+(1.41-1): the control file's `Provides`, `Replaces` and `Breaks` let
+1.41-2 take its place on an upgrade.  The package's tests are
 skipped (the core tests need the installed data directory); desktop and
 icon caches are updated by dpkg's triggers.  Not built here (no dpkg on
 Slackware): I build and test it on Debian 13.
@@ -961,7 +985,7 @@ Slackware): I build and test it on Debian 13.
 
 `packages/Mint/` is the Debian packaging for Linux Mint 22 (Ubuntu 24.04
 "noble" base): its `debian/` differs from Debian's only in the changelog
-(`1.41-1~mint22`, noble) and the description.  Mint 22 has wxWidgets 3.2
+(`1.41-2~mint22`, noble) and the description.  Mint 22 has wxWidgets 3.2
 but no SDL3, so `build-deb.sh` first runs `sdl3/build-sdl3-deb.sh` when
 `libsdl3-dev` is neither installed nor offered by apt (or an older build of
 ours is installed).  That script packages the SDL release named in
@@ -977,10 +1001,12 @@ programs built against it require (`~mint1` did not).
 
 `packages/Arch/` holds a `PKGBUILD` (Arch's own `wxwidgets-gtk3` and
 `sdl3`), `ROMs-license.txt` and `build-pkg.sh`, which copies the source
-tree to `eightyone-linux-1.41/` next to the PKGBUILD in a build directory
+tree to `eightyoneplus-1.41/` next to the PKGBUILD in a build directory
 and runs `makepkg --syncdeps` (and `--install`, unless `--noinstall`).  The
 PKGBUILD builds from that copy (`$startdir`), so its only source entry is
-the licence file.  The licences go to `/usr/share/licenses/eightyone-linux`,
+the licence file (its SHA-256 is in the PKGBUILD: update it when the file
+changes).  `provides`, `conflicts` and `replaces` take the place of the
+former `eightyone-linux` package.  The licences go to `/usr/share/licenses/eightyoneplus`,
 the rest of the layout is as in the other packages.  Tests skipped as in
 Debian.
 
