@@ -106,7 +106,7 @@ sudo pacman -S --needed base-devel cmake python pkgconf wxwidgets-gtk3 sdl3
 >
 > - **CMake 4.4.5**, when no CMake 3.16 or later is installed
 >   (`tools/macos/get-cmake.sh`)
-> - **wxWidgets 3.2.12** and **SDL3 3.4.20**, the versions of
+> - **wxWidgets 3.2.12** and **SDL3 3.4.22**, the versions of
 >   SlackBuilds.org, built as static universal libraries and linked into
 >   the app (`tools/macos/build-deps.sh`; about 15 minutes, once)
 >

@@ -134,7 +134,7 @@ case (`git ls-files | sort -f | uniq -di` lists none).
 ### wxWidgets and SDL3
 
 `tools/macos/build-deps.sh` downloads the release archives of
-**wxWidgets 3.2.12** and **SDL3 3.4.20** (the SlackBuilds.org versions),
+**wxWidgets 3.2.12** and **SDL3 3.4.22** (the SlackBuilds.org versions),
 checks their SHA-256 (the digests GitHub publishes for the release
 assets), and builds both with CMake as static universal libraries
 (`CMAKE_OSX_ARCHITECTURES=arm64;x86_64`, deployment target 11.0) into
@@ -999,13 +999,13 @@ Slackware): I build and test it on Debian 13.
 but no SDL3, so `build-deb.sh` first runs `sdl3/build-sdl3-deb.sh` when
 `libsdl3-dev` is neither installed nor offered by apt (or an older build of
 ours is installed).  That script packages the SDL release named in
-`sdl3/debian/changelog` (3.4.18, tarball kept in `packages/Mint/sdl3`,
+`sdl3/debian/changelog` (3.4.22, tarball kept in `packages/Mint/sdl3`,
 downloaded from GitHub if missing, checked against a SHA-256) as
 `libsdl3-0` and `libsdl3-dev`, the Debian/Ubuntu names, so a later
 distribution SDL3 replaces them; the back ends (ALSA, PulseAudio, PipeWire,
 X11, Wayland ...) are loaded at run time.  Its shlibs entry is
-`libsdl3-0 (>= 3.4.18~)`: the `~` lets `3.4.18-0~mint2` satisfy what
-programs built against it require (`~mint1` did not).
+`libsdl3-0 (>= 3.4.22~)`: the `~` lets `3.4.22-0~mint1` satisfy what
+programs built against it require (without it, 3.4.18-0~mint1 did not).
 
 ## Arch Linux package
 
@@ -1101,14 +1101,6 @@ keypad's picture has one (it toggles the keyboard map's size, as on
 Windows).  Test: the picture is replaced and the manual's URL is there.
 
 ## Next steps
-
-- **SDL3 3.4.22** (installed on the Slackware machine): move the pinned
-  copies up to it.  macOS: `SDL_VERSION` and its SHA-256 in
-  `tools/macos/build-deps.sh` (3.4.20; the `deps/macos` stamp then
-  rebuilds it) and `packages/macOS/LICENSES.txt`.  Linux Mint: the
-  tarball, SHA-256 and `debian/changelog` in `packages/Mint/sdl3`
-  (3.4.18), `packages/Mint/README` and the "Linux Mint package" section
-  here.  Then build and test on Linux and macOS.
 
 macOS, still to try:
 

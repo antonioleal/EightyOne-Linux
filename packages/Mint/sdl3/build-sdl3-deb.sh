@@ -20,6 +20,7 @@ OUTPUT=${OUTPUT:-/tmp}
 
 # Checksums of the release tarballs (update with debian/changelog).
 case "$UPSTREAM" in
+  3.4.22) SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427 ;;
   3.4.18) SHA256=9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3 ;;
   *) echo "No SHA-256 known for SDL $UPSTREAM: add it to $0" >&2; exit 1 ;;
 esac

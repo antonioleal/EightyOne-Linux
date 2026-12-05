@@ -25,10 +25,10 @@ WX_ARCHIVE=wxWidgets-$WX_VERSION.tar.bz2
 WX_URL=https://github.com/wxWidgets/wxWidgets/releases/download/v$WX_VERSION/$WX_ARCHIVE
 WX_SHA256=a62719bb5e1dcc41c1a6fc1eecd499c7ee8521f70402c7b1bb3342a1e16344e0
 
-SDL_VERSION=3.4.20
+SDL_VERSION=3.4.22
 SDL_ARCHIVE=SDL3-$SDL_VERSION.tar.gz
 SDL_URL=https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/$SDL_ARCHIVE
-SDL_SHA256=f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f
+SDL_SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
 
 # Big Sur is the first macOS release for Apple Silicon.
 DEPLOYMENT_TARGET=11.0

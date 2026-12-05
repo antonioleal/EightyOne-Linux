@@ -13,7 +13,7 @@ Build (needs only Xcode or its command line tools, "xcode-select
 
     packages/macOS/make-dmg.sh
 
-The first run downloads and builds wxWidgets 3.2.12 and SDL3 3.4.20 into
+The first run downloads and builds wxWidgets 3.2.12 and SDL3 3.4.22 into
 deps/ (tools/macos/build-deps.sh; about 15 minutes, done once).
 
 Install: open the disk image and drag EightyOne to Applications.
