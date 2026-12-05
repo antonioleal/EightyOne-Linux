@@ -1,4 +1,4 @@
-/* EightyOne Linux port - display rendering (replaces AccDraw_.h).
+/* EightyOne+ - display rendering (replaces AccDraw_.h).
  * GPL v2 or later. */
 #ifndef EO_DISPLAY_H
 #define EO_DISPLAY_H

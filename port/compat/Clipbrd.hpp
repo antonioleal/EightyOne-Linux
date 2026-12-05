@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the VCL's Clipbrd unit: text to the desktop's
+/* EightyOne+ - the VCL's Clipbrd unit: text to the desktop's
  * clipboard through the host (IHost::SetClipboardText).  GPL v2 or later. */
 #ifndef EO_COMPAT_CLIPBRD_HPP
 #define EO_COMPAT_CLIPBRD_HPP

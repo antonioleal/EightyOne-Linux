@@ -1,4 +1,4 @@
-/* EightyOne Linux port - default host implementation: what a host that
+/* EightyOne+ - default host implementation: what a host that
  * does not override a method gets (see host.h; the headless programs use
  * these), and the current host.
  *

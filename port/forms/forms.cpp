@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the upstream forms without windows.
+/* EightyOne+ - the upstream forms without windows.
  *
  * Upstream EightyOne creates ~40 VCL forms at start-up (splashImpl.cpp).
  * The port creates the same objects, in the same order, in CreateForms():
@@ -201,7 +201,7 @@ static void SharpenZXpandInfo(THW* hw)
         info->Stretch = true;
 }
 
-// The Linux port's line in the About box, under upstream's last copyright
+// The port's line in the About box, under upstream's last copyright
 // line (Label21, "(c) 2011-2025 Charlie Robson and Paul Farrow").
 extern const unsigned char zx81_png[];      // port/resources/zx81.png
 extern const unsigned int zx81_png_size;
@@ -225,9 +225,9 @@ static void AddPortCredit(TAbout* about)
         credit->Name = "PortCopyright";
         credit->Parent = about;
 #ifdef __APPLE__
-        credit->Caption = "\xA9 2026 Antonio Leal (macOS Port)";        // Latin-1, like the .dfm captions
+        credit->Caption = "\xA9 2026 Antonio Leal (EightyOne+ for macOS)";        // Latin-1, like the .dfm captions
 #else
-        credit->Caption = "\xA9 2026 Antonio Leal (Linux Port)";
+        credit->Caption = "\xA9 2026 Antonio Leal (EightyOne+ for Linux)";
 #endif
         credit->Left = about->Label21->Left;
         credit->Top = about->Label21->Top + 14;
@@ -395,7 +395,7 @@ void CreateForms()
         FormCreated(Artifacts);
         CreateForm(FSSettings);
         FormCreated(FSSettings);
-        // Linux port: no choice of Windows renderer (GDI, DirectDraw).
+        // Port: no choice of Windows renderer (GDI, DirectDraw).
         FSSettings->Label2->Visible = false;
         FSSettings->GDIBtn->Visible = false;
         FSSettings->DDrawBtn->Visible = false;
@@ -424,7 +424,7 @@ void CreateForms()
         FormCreated(HW);
         SharpenZXpandInfo(HW);
 
-        // Linux port: the forms are created in a few milliseconds, so the
+        // Port: the forms are created in a few milliseconds, so the
         // splash stays up a moment longer over the running emulator; the
         // GUI closes it (CloseSplash).
         splashShown = false;
@@ -503,11 +503,11 @@ TForm1::TForm1(TComponent* Owner)
 {
         InitialiseComponents(this);
         SetAnnotationColours(this);
-        // Linux port: no Help > Check For Updates (the port is not
+        // Port: no Help > Check For Updates (the port is not
         // released through upstream's SourceForge page).
         CheckForUpdates->Visible = false;
 
-        // Linux port: View > Zoom > 300% (Ctrl+F3, free in upstream's
+        // Port: View > Zoom > 300% (Ctrl+F3, free in upstream's
         // Ctrl+F1/F2/F4 zoom keys), between 200% and 400%.
         N3001 = new TMenuItem(this);
         Components.pop_back();
@@ -1153,7 +1153,7 @@ static void MoveWindows(int l = -1, int t = -1)
 // View > Gather Windows
 void TForm1::GatherWindows1Click(TObject*)
 {
-        // Linux port: the main window stays where it is (the GUI owns it);
+        // Port: the main window stays where it is (the GUI owns it);
         // the others gather from its middle, 20 pixels apart.
         int l = Left + Width / 2;
         int t = Top + Height / 2;
@@ -1311,7 +1311,7 @@ void TForm1::NotPorted(const char* handler)
                         break;
                 }
         }
-        ShowMessage("\"" + what + "\" is not available in the Linux port yet.");
+        ShowMessage("\"" + what + "\" is not available in EightyOne+ yet.");
 }
 
 // File > Open Tape...
@@ -1881,7 +1881,7 @@ void TForm1::BuildDocumentationMenu()
 
 // main_.cpp BuildZX81ExamplesMenu/AddZX81ExampleFolders: a submenu per
 // category, an entry per example folder, which opens in the file manager.
-// (Linux port: in the user's copy of Examples/, see seedUserFolders in
+// (Port: in the user's copy of Examples/, see seedUserFolders in
 // port/core/emulator.cpp; upstream's is next to the program.)
 static void BuildExamplesMenu(TForm1* form, TMenuItem* menu, const AnsiString& path)
 {
@@ -2111,7 +2111,7 @@ void TForm1::LoadSettings(TIniFile* ini)
         // Upstream starts at 100% unless a zoom was saved (FormTimer, startup 1).
         if (ini->ReadBool("MAIN", "N1001", N1001->Checked)) N1001Click(NULL);
         if (ini->ReadBool("MAIN", "N2001", N2001->Checked)) N2001Click(NULL);
-        if (ini->ReadBool("MAIN", "N3001", N3001->Checked)) N3001Click(NULL);  // Linux port
+        if (ini->ReadBool("MAIN", "N3001", N3001->Checked)) N3001Click(NULL);  // Port
         if (ini->ReadBool("MAIN", "N4001", N4001->Checked)) N4001Click(NULL);
         if (ini->ReadBool("MAIN", "UserDefined", UserDefined1->Checked)) UserDefined1Click(NULL);
         if (!N1001->Checked && !N2001->Checked && !N3001->Checked && !N4001->Checked && !UserDefined1->Checked) N1001Click(NULL);
@@ -2137,7 +2137,7 @@ void TForm1::SaveSettings(TIniFile* ini)
         ini->WriteBool("MAIN", "ShowSplash",   EnableSplashScreen->Checked);
         ini->WriteBool("MAIN", "N1001",        N1001->Checked);
         ini->WriteBool("MAIN", "N2001",        N2001->Checked);
-        ini->WriteBool("MAIN", "N3001",        N3001->Checked);    // Linux port
+        ini->WriteBool("MAIN", "N3001",        N3001->Checked);    // Port
         ini->WriteBool("MAIN", "N4001",        N4001->Checked);
         ini->WriteBool("MAIN", "UserDefined",  UserDefined1->Checked);
         ini->WriteBool("MAIN", "InverseVideo", InverseVideo->Checked);

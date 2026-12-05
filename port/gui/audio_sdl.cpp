@@ -1,4 +1,4 @@
-/* EightyOne Linux port - sound output through SDL3.
+/* EightyOne+ - sound output through SDL3.
  *
  * Upstream plays each emulated frame's samples through DirectSound
  * (sound/SoundDX.cpp).  Here they go into an SDL3 audio stream on the

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - Win32 API subset on POSIX: keyboard state, file
+/* EightyOne+ - Win32 API subset on POSIX: keyboard state, file
  * handles, module path, _fullpath, display modes and the winmm joystick
  * API.  The functions are described at their declarations (windows.h,
  * direct.h, mmsystem.h).

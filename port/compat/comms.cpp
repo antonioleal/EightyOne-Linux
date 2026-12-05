@@ -1,4 +1,4 @@
-/* EightyOne Linux port - TComPort (CPort.hpp) and TClientSocket
+/* EightyOne+ - TComPort (CPort.hpp) and TClientSocket
  * (ScktComp.hpp) on POSIX serial devices and sockets.  The classes'
  * methods are described in those headers.
  *

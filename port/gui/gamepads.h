@@ -1,4 +1,4 @@
-/* EightyOne Linux port - game controllers through SDL3.
+/* EightyOne+ - game controllers through SDL3.
  * GPL v2 or later. */
 #ifndef EO_GUI_GAMEPADS_H
 #define EO_GUI_GAMEPADS_H

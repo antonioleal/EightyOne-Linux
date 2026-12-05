@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the <winioctl.h> declarations used by ide/ide.cpp.
+/* EightyOne+ - the <winioctl.h> declarations used by ide/ide.cpp.
  * Physical-drive pass-through is not supported on Linux: DeviceIoControl()
  * always fails, and CreateFile() on "\\.\PhysicalDriveN" paths fails too, so
  * no physical drives are ever detected.  HDF/VHD images work normally.

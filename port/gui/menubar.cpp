@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the main window's menu bar, from upstream's menus.
+/* EightyOne+ - the main window's menu bar, from upstream's menus.
  *
  * Upstream's main window (main_.dfm) defines File, View, Control, Options,
  * Tools and Help with ~140 items.  They exist as TMenuItem models (created

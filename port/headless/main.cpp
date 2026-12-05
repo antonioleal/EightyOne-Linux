@@ -1,4 +1,4 @@
-/* EightyOne Linux port - headless runner.
+/* EightyOne+ - headless runner.
  *
  * Boots a machine without any GUI, runs it for a number of frames and
  * writes the final screen to a PPM file.  Used to test the emulation core.

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - tests for the SDL3 game controller source
+/* EightyOne+ - tests for the SDL3 game controller source
  * (port/gui/gamepads.cpp), with SDL's virtual gamepad: what a controller's
  * sticks, D-pad and buttons become for upstream's joystick code.
  *

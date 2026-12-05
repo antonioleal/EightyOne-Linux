@@ -1,4 +1,4 @@
-/* EightyOne Linux port - game controllers through SDL3.
+/* EightyOne+ - game controllers through SDL3.
  *
  * Upstream reads controllers with the Windows multimedia joystick API
  * (joyGetPosEx): X/Y and Z/R axes, 0..65535 centred on 32767, and up to 10

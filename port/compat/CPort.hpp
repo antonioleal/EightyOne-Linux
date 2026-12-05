@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the ComPort library's TComPort (a serial port
+/* EightyOne+ - the ComPort library's TComPort (a serial port
  * component for C++ Builder), as used by the Interface 1 form: a POSIX
  * serial device (termios), polled for received bytes by a timer.
  *

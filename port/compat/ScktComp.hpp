@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the VCL's TClientSocket (ScktComp unit), as used by
+/* EightyOne+ - the VCL's TClientSocket (ScktComp unit), as used by
  * the Interface 1 form: a non-blocking TCP connection (POSIX sockets).
  *
  * This program is free software; you can redistribute it and/or modify

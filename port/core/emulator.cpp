@@ -1,4 +1,4 @@
-/* EightyOne Linux port - emulator start-up, machine selection and the frame
+/* EightyOne+ - emulator start-up, machine selection and the frame
  * loop.
  *
  * Start-up follows TForm1::TForm1 / TForm1::FormCreate (main_.cpp) and then

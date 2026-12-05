@@ -13,9 +13,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>EightyOne</string>
+	<string>EightyOne+</string>
 	<key>CFBundleDisplayName</key>
-	<string>EightyOne</string>
+	<string>EightyOne+</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -31,8 +31,8 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2003-2008 Michael D Wynne, © 2011-2025 Charlie Robson and Paul Farrow. GNU GPL v2 or later.</string>
-	<!-- The files EightyOne opens (Finder "Open With", or dropped on the
+	<string>© 2003-2008 Michael D Wynne, © 2011-2025 Charlie Robson and Paul Farrow. EightyOne+ port © 2026 Antonio Leal. GNU GPL v2 or later.</string>
+	<!-- The files EightyOne+ opens (Finder "Open With", or dropped on the
 	     Dock icon).  Alternate: EightyOne never takes over the default
 	     application for a type (e.g. .zip, .wav, .txt). -->
 	<key>CFBundleDocumentTypes</key>

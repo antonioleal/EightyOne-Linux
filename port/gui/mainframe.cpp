@@ -1,4 +1,4 @@
-/* EightyOne Linux port - main window.
+/* EightyOne+ - main window.
  *
  * The menu bar is upstream's (main_.dfm, see menubar.cpp): its handlers
  * change the model (zoom, full screen, status bar, pause, exit) and the
@@ -57,7 +57,7 @@ private:
 } // namespace
 
 MainFrame::MainFrame(const std::string& dataDir, const std::string& configDir)
-        : wxFrame(NULL, wxID_ANY, "EightyOne"),
+        : wxFrame(NULL, wxID_ANY, "EightyOne+"),
           dataDir_(dataDir), configDir_(configDir), display_(NULL), timer_(this),
           started_(false), inFrame_(false), zoom_(2), fullScreen_(false), paused_(false),
           audioWarned_(false),
@@ -154,7 +154,7 @@ bool MainFrame::Start()
 
 void MainFrame::UpdateTitle()
 {
-        SetTitle("EightyOne - " + wxString(eo::MachineName()));
+        SetTitle("EightyOne+ - " + wxString(eo::MachineName()));
 }
 
 void MainFrame::UpdateStatus()
@@ -409,7 +409,7 @@ int MainFrame::ShowModalForm(TForm* form)
         {
                 // TODO(port): this dialog has no GUI yet (e.g. Interface 1
                 // or serial port settings).
-                wxMessageBox("This settings dialog is not available in the Linux port yet.",
+                wxMessageBox("This settings dialog is not available in EightyOne+ yet.",
                              "EightyOne", wxOK | wxICON_INFORMATION, this);
                 return 2;       // mrCancel
         }

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - wx view of an upstream (headless VCL) form.
+/* EightyOne+ - wx view of an upstream (headless VCL) form.
  * GPL v2 or later. */
 #ifndef EO_GUI_FORMVIEW_H
 #define EO_GUI_FORMVIEW_H

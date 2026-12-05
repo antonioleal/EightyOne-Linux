@@ -1,4 +1,4 @@
-/* EightyOne Linux port - display rendering.
+/* EightyOne+ - display rendering.
  *
  * Toolkit-independent replacement for AccDraw_.cpp.  The emulated machines
  * produce SCANLINEs (colour index per half T-state plus sync information);

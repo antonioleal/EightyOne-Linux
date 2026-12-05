@@ -1,4 +1,4 @@
-/* EightyOne Linux port - creation of the (headless) upstream forms.
+/* EightyOne+ - creation of the (headless) upstream forms.
  * GPL v2 or later. */
 #ifndef EO_FORMS_H
 #define EO_FORMS_H

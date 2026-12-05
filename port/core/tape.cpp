@@ -1,4 +1,4 @@
-/* EightyOne Linux port - tape decks.
+/* EightyOne+ - tape decks.
  *
  * The "auto-load" keystrokes that type LOAD "" after a tape is inserted
  * (TForm1::DoAutoLoad).  The decks are upstream's tzx/TZXMan.cpp and

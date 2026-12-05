@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the emulator display.
+/* EightyOne+ - the emulator display.
  * GPL v2 or later. */
 #ifndef EO_GUI_DISPLAYPANEL_H
 #define EO_GUI_DISPLAYPANEL_H

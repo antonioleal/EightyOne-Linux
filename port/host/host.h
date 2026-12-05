@@ -1,4 +1,4 @@
-/* EightyOne Linux port - host interface.
+/* EightyOne+ - host interface.
  *
  * The emulation core never talks to a GUI toolkit directly.  Everything it
  * needs from the outside world (messages to the user, a finished video frame,

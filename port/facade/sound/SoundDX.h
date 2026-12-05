@@ -1,4 +1,4 @@
-/* EightyOne Linux port - replaces the DirectSound back end (sound/SoundDX.h).
+/* EightyOne+ - replaces the DirectSound back end (sound/SoundDX.h).
  * CDSnd keeps the upstream interface; frames are handed to the IHost, which
  * plays them (SDL3 in the GUI build).  GPL v2 or later. */
 #ifndef EO_FACADE_SOUNDDX_H

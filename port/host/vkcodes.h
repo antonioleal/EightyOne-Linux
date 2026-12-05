@@ -1,4 +1,4 @@
-/* EightyOne Linux port - Windows virtual-key codes.
+/* EightyOne+ - Windows virtual-key codes.
  *
  * Kept free of other Windows definitions so that the GUI (which must not
  * include the Win32/VCL compatibility headers) can use them too.

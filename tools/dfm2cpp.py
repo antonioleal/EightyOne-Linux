@@ -3,7 +3,7 @@
 
 C++ Builder stores a form's controls and their initial state in a .dfm
 resource (text, or binary "TPF0").  At run time the VCL creates the controls
-from it before the form's constructor body runs.  The Linux port does the
+from it before the form's constructor body runs.  The port does the
 same with the plain-data controls of port/compat/vcl_model.h:
 
     dfm2cpp.py --dfm HW_.dfm --header HW_.h --class THW \

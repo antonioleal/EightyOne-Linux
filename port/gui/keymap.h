@@ -1,4 +1,4 @@
-/* EightyOne Linux port - wxWidgets key events -> Windows VK codes.
+/* EightyOne+ - wxWidgets key events -> Windows VK codes.
  * GPL v2 or later. */
 #ifndef EO_GUI_KEYMAP_H
 #define EO_GUI_KEYMAP_H

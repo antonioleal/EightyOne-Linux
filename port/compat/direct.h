@@ -1,4 +1,4 @@
-/* EightyOne Linux port - MSVC <direct.h> subset. GPL v2 or later. */
+/* EightyOne+ - MSVC <direct.h> subset. GPL v2 or later. */
 #ifndef EO_COMPAT_DIRECT_H
 #define EO_COMPAT_DIRECT_H
 #include "dir.h"

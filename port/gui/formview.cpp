@@ -1,4 +1,4 @@
-/* EightyOne Linux port - wx view of an upstream (headless VCL) form.
+/* EightyOne+ - wx view of an upstream (headless VCL) form.
  *
  * The upstream forms (HW_.cpp, kb_.cpp, sound/SoundForm.cpp ...) run
  * unchanged on plain-data controls (port/compat/vcl_model.h) created from

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - crash reports.
+/* EightyOne+ - crash reports.
  * GPL v2 or later. */
 #ifndef EO_GUI_CRASHHANDLER_H
 #define EO_GUI_CRASHHANDLER_H

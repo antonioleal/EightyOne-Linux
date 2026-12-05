@@ -1,4 +1,4 @@
-/* EightyOne Linux port - a "headless VCL": controls as data.
+/* EightyOne+ - a "headless VCL": controls as data.
  *
  * Upstream EightyOne keeps much of its configuration inside VCL controls
  * (HW->RomBox->Text, Form1->Sound1->Checked, TZX->PlayBtn->Down ...) and
@@ -318,7 +318,7 @@ public:
         // Image from the .dfm (a Windows .bmp file), for the GUI to show.
         std::vector<unsigned char> Data;
         void SetData(const unsigned char* bmp, size_t size) { Data.assign(bmp, bmp + size); }    // dfm2cpp
-        // Linux port: Data is a PNG this many times the picture's size (one
+        // Port: Data is a PNG this many times the picture's size (one
         // of the port's, port/resources/pictures, enlarged): shown at its
         // size divided by this.
         double DataScale = 1.0;
@@ -459,7 +459,7 @@ public:
         int TextWidth(const AnsiString& text) const { return TextExtent(text).cx; }
         int TextHeight(const AnsiString& text) const { return TextExtent(text).cy; }
 
-        // Linux port: the opaque text drawn here (TextOut, GDI TextOut) as
+        // Port: the opaque text drawn here (TextOut, GDI TextOut) as
         // runs, so the GUI can draw it again with a real font at screen
         // resolution over the scaled pixels, which keep the built-in font.
         // A run counts only while the pixels it covers are unchanged.
@@ -480,7 +480,7 @@ public:
         // this canvas's runs in the destination, copies src's intact ones.
         void CopyTextRuns(const TCanvas* src, const TRect& from, int dx, int dy);
 
-        // Linux port: images were copied here (GDI BitBlt/StretchBlt, e.g.
+        // Port: images were copied here (GDI BitBlt/StretchBlt, e.g.
         // the machine's characters), so the GUI scales the surface evenly
         // (every source pixel the same size) instead of by nearest pixel.
         bool PixelArt = false;
@@ -753,7 +753,7 @@ public:
         // Stretch: scaled to the control; Center: centred in it; AutoSize:
         // the control takes the picture's size; Transparent: ignored.
         bool Stretch, Center, Transparent, AutoSize;
-        // Linux port only: the picture's size relative to how the GUI would
+        // Port only: the picture's size relative to how the GUI would
         // show it (e.g. 0.5 = half size); centred in the control if Center.
         double DisplayScale;
         CanvasAccess Canvas;

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - implementation of the VCL/Win32 compatibility layer
+/* EightyOne+ - implementation of the VCL/Win32 compatibility layer
  * declared in vcl4.h, io.h and windows.h: AnsiString, the SysUtils
  * functions, message boxes (through the IHost), TIniFile and a few
  * Borland C / Win32 functions.  Behaviour is documented at the declarations.

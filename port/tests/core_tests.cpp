@@ -1,4 +1,4 @@
-/* EightyOne Linux port - emulation core regression tests (run by CTest).
+/* EightyOne+ - emulation core regression tests (run by CTest).
  *
  * One testX() per feature, called in turn from main(); each prints its
  * name, then an "ok" or "FAIL" line per check (CHECK), and the program

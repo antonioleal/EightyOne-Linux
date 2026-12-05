@@ -1,4 +1,4 @@
-/* EightyOne Linux port - CDSnd (DirectSound replacement, described in
+/* EightyOne+ - CDSnd (DirectSound replacement, described in
  * port/facade/sound/SoundDX.h) and CMidi stubs.
  *
  * This program is free software; you can redistribute it and/or modify

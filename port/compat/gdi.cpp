@@ -1,4 +1,4 @@
-/* EightyOne Linux port - a small Win32 GDI on the headless VCL's canvases.
+/* EightyOne+ - a small Win32 GDI on the headless VCL's canvases.
  *
  * Upstream's memory viewer and live memory overview draw through GDI:
  * an off-screen bitmap (CreateCompatibleBitmap / CreateDIBSection) selected

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - emulator control API used by the front ends.
+/* EightyOne+ - emulator control API used by the front ends.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - wxWidgets key events -> Windows virtual-key codes.
+/* EightyOne+ - wxWidgets key events -> Windows virtual-key codes.
  *
  * The emulator's keyboard mapping (kbstatus.cpp) works with Windows VK
  * codes on a US layout: letters, digits and the punctuation keys by

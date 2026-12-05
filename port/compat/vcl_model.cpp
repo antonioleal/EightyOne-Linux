@@ -1,4 +1,4 @@
-/* EightyOne Linux port - headless VCL control behaviour: the methods
+/* EightyOne+ - headless VCL control behaviour: the methods
  * declared (and described) in vcl_model.h.
  *
  * The rules follow the VCL / Win32 combobox behaviour that the upstream

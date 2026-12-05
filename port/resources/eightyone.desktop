@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=EightyOne
+Name=EightyOne+
 GenericName=Sinclair ZX81 / ZX Spectrum Emulator
 Comment=Emulator of the Sinclair ZX80, ZX81, ZX Spectrum and related computers
 Exec=eightyone %F

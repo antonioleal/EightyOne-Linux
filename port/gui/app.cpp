@@ -1,4 +1,4 @@
-/* EightyOne Linux port - wxWidgets application.
+/* EightyOne+ - wxWidgets application.
  *
  *   eightyone [FILE...]     tapes, programs, listings or snapshots to load
  *

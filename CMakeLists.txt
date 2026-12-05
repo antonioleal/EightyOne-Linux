@@ -385,7 +385,7 @@ if(EO_BUILD_GUI)
     # EightyOne.app: the program in Contents/MacOS, its icon and data (ROMs,
     # examples, documentation) in Contents/Resources, so the app can be
     # moved anywhere, e.g. to /Applications.
-    set(EO_BUNDLE_ID "io.github.antonioleal.EightyOne" CACHE STRING "The macOS app's bundle identifier")
+    set(EO_BUNDLE_ID "io.github.antonioleal.EightyOnePlus" CACHE STRING "The macOS app's bundle identifier")
     set(EO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
     configure_file(${PORT}/resources/macos/Info.plist.in ${EO_PLIST} @ONLY)
 
@@ -450,8 +450,8 @@ endif()
 
 # ------------------------------------------------------------- install ---
 # make install: the program, a desktop entry and its icon; with
-# -DEO_DATADIR=<dir> (e.g. /usr/share/eightyone, as the Linux packages of
-# EightyOne-Linux use) also the data it reads there.  Folders the emulator writes
+# -DEO_DATADIR=<dir> (e.g. /usr/share/eightyone, as the Linux packages
+# use) also the data it reads there.  Folders the emulator writes
 # to (and the examples) are copied to each user's ~/.config/EightyOne on
 # first run (seedUserFolders in port/core/emulator.cpp).
 include(GNUInstallDirs)

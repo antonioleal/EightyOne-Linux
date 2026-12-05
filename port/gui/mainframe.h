@@ -1,4 +1,4 @@
-/* EightyOne Linux port - main window.
+/* EightyOne+ - main window.
  * GPL v2 or later. */
 #ifndef EO_GUI_MAINFRAME_H
 #define EO_GUI_MAINFRAME_H

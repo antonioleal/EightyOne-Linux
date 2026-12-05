@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the main window's menu bar, from upstream's menus.
+/* EightyOne+ - the main window's menu bar, from upstream's menus.
  * GPL v2 or later. */
 #ifndef EO_GUI_MENUBAR_H
 #define EO_GUI_MENUBAR_H

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - Borland <dir.h> subset. GPL v2 or later. */
+/* EightyOne+ - Borland <dir.h> subset. GPL v2 or later. */
 #ifndef EO_COMPAT_DIR_H
 #define EO_COMPAT_DIR_H
 #include <unistd.h>

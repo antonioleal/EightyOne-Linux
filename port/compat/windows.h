@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the small subset of <windows.h> used by the core:
+/* EightyOne+ - the small subset of <windows.h> used by the core:
  * Win32 types and constants, the GDI calls (gdi.cpp), file handles, the
  * keyboard state and a few system calls (win32_compat.c, vcl_compat.cpp).
  * Only what upstream uses exists; a missing name is a compile error.

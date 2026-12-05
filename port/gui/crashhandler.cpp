@@ -1,4 +1,4 @@
-/* EightyOne Linux port - crash reports.
+/* EightyOne+ - crash reports.
  *
  * A crash writes <config>/crash.log: the signal and faulting address, a
  * backtrace (function names thanks to -rdynamic; turn addresses into source

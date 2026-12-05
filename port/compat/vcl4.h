@@ -1,4 +1,4 @@
-/* EightyOne Linux port - minimal stand-in for Borland's <vcl4.h>.
+/* EightyOne+ - minimal stand-in for Borland's <vcl4.h>.
  *
  * Only the parts of the VCL that the emulation core uses are provided:
  * AnsiString, a handful of SysUtils helpers, TIniFile and the message box

@@ -1,4 +1,4 @@
-/* EightyOne Linux port - winmm joystick API used by Joystick/Joystick.cpp.
+/* EightyOne+ - winmm joystick API used by Joystick/Joystick.cpp.
  * Joystick state is supplied by the host (SDL3 gamepads in the GUI build)
  * via EO_SetJoystick(); see port/compat/win32_compat.c.  GPL v2 or later. */
 #ifndef EO_COMPAT_MMSYSTEM_H

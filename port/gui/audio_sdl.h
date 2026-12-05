@@ -1,4 +1,4 @@
-/* EightyOne Linux port - sound output through SDL3.
+/* EightyOne+ - sound output through SDL3.
  * GPL v2 or later. */
 #ifndef EO_GUI_AUDIO_SDL_H
 #define EO_GUI_AUDIO_SDL_H

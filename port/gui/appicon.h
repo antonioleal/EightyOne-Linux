@@ -1,4 +1,4 @@
-/* EightyOne Linux port - the program's icon.
+/* EightyOne+ - the program's icon.
  * GPL v2 or later. */
 #ifndef EO_GUI_APPICON_H
 #define EO_GUI_APPICON_H

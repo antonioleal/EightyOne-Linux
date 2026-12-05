@@ -1,4 +1,4 @@
-/* EightyOne Linux port - DOS/Windows <io.h> mapped onto POSIX.
+/* EightyOne+ - DOS/Windows <io.h> mapped onto POSIX.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

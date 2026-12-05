@@ -1,4 +1,4 @@
-/* EightyOne Linux port - POSIX replacement for zxpand/dirlib.cpp, which
+/* EightyOne+ - POSIX replacement for zxpand/dirlib.cpp, which
  * enumerates the emulated ZXpand SD card (a host directory) with the Win32
  * FindFirstFile API.  Same interface and semantics: dirOpen() skips the
  * first entry ('.'), dirReadNext() fills a FatFs-style FILINFO and leaves

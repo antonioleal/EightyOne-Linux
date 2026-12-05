@@ -1,4 +1,4 @@
-/* EightyOne Linux port - replaces main_.h (the main window, TForm1).
+/* EightyOne+ - replaces main_.h (the main window, TForm1).
  *
  * The main window's menu bar and dialogs are created from main_.dfm by
  * generated code (tools/dfm2cpp.py): every menu item of the original, with
@@ -28,7 +28,7 @@ __published:
         TMenuItem *N1001, *N2001, *N4001, *UserDefined1, *ZoomFullScreen,
                   *None1, *Small1, *Normal1, *Large1, *FullImage1,
                   *InverseVideo, *StatusBar2, *EnableSplashScreen;
-        TMenuItem* N3001 = NULL;        // Linux port: View > Zoom > 300% (forms.cpp)
+        TMenuItem* N3001 = NULL;        // Port: View > Zoom > 300% (forms.cpp)
         // Control
         TMenuItem *RZX1, *PauseZX81, *SelectJoystick1, *SelectJoystick2,
                   *ConnectJoystick1, *ConnectJoystick2,
@@ -79,7 +79,7 @@ __published:
         void N1001Click(TObject *Sender);
         void N2001Click(TObject *Sender);
         void N4001Click(TObject *Sender);
-        void N3001Click(TObject *Sender);       // Linux port
+        void N3001Click(TObject *Sender);       // Port
         void UserDefined1Click(TObject *Sender);
         void ZoomFullScreenClick(TObject *Sender);
         void None1Click(TObject *Sender);

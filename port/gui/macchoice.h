@@ -1,4 +1,4 @@
-/* EightyOne macOS port - the tick in a drop-down list's menu.
+/* EightyOne+ - the tick in a drop-down list's menu.
  * GPL v2 or later. */
 #ifndef EO_GUI_MACCHOICE_H
 #define EO_GUI_MACCHOICE_H
