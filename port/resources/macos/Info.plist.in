@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>EightyOne</string>
+	<key>CFBundleIconFile</key>
+	<string>EightyOne</string>
+	<key>CFBundleIdentifier</key>
+	<string>@EO_BUNDLE_ID@</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>EightyOne</string>
+	<key>CFBundleDisplayName</key>
+	<string>EightyOne</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@PROJECT_VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@PROJECT_VERSION@</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.games</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2003-2008 Michael D Wynne, © 2011-2025 Charlie Robson and Paul Farrow. GNU GPL v2 or later.</string>
+	<!-- The files EightyOne opens (Finder "Open With", or dropped on the
+	     Dock icon).  Alternate: EightyOne never takes over the default
+	     application for a type (e.g. .zip, .wav, .txt). -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Sinclair Tape</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>tzx</string>
+				<string>tap</string>
+				<string>p</string>
+				<string>o</string>
+				<string>81</string>
+				<string>p81</string>
+				<string>80</string>
+				<string>t81</string>
+				<string>a83</string>
+				<string>csw</string>
+				<string>wav</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Sinclair Snapshot</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>z81</string>
+				<string>ace</string>
+				<string>z80</string>
+				<string>sna</string>
+				<string>zip</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Sinclair BASIC Listing</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>b80</string>
+				<string>b81</string>
+				<string>b82</string>
+				<string>bas</string>
+				<string>txt</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -17,6 +17,9 @@ namespace eo {
 // directory relative to themselves, so the tree can be moved.
 std::string FromProgramDir(const std::string& path);
 
+// The running program's absolute path ("" if unknown).
+std::string ProgramPath();
+
 // The screen's size, for the display settings' resolution list (call
 // before Initialise).
 void SetScreenSize(int width, int height);

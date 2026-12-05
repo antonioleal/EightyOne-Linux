@@ -4270,7 +4270,7 @@ void __fastcall THW::ButtonZXpandSDCardClick(TObject *Sender)
 #ifdef EO_LINUX_PORT
         // The SD card is in the user's configuration directory (seeded
         // there on the first run); the ZXpand's root is set only once the
-        // ZXpand is applied.  Keep the path's '/' for xdg-open.
+        // ZXpand is applied.  Keep the path's '/' for Finder / xdg-open.
         AnsiString root = zxpandSDCardFolderRoot ? AnsiString(zxpandSDCardFolderRoot)
                 : AnsiString(emulator.configpath) + "ZXpand_SD_Card/";
         ShellExecute(NULL, "explore", root.c_str(), NULL, NULL, SW_NORMAL);

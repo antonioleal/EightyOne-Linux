@@ -3,8 +3,9 @@
  *   eightyone [FILE...]     tapes, programs, listings or snapshots to load
  *
  * Data (ROMs/ ...): $EIGHTYONE_DATADIR, else the directory chosen at build
- * time (EO_DATADIR).  Settings: $XDG_CONFIG_HOME/EightyOne/EightyOne.ini
- * (default ~/.config/EightyOne).
+ * time (EO_DATADIR; in the macOS app, its Resources folder).  Settings:
+ * $XDG_CONFIG_HOME/EightyOne/EightyOne.ini (default ~/.config/EightyOne;
+ * on macOS ~/Library/Application Support/EightyOne).
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,9 +35,14 @@ public:
         void OnInitCmdLine(wxCmdLineParser& parser) override;  // adds the file arguments
         bool OnCmdLineParsed(wxCmdLineParser& parser) override; // keeps them (absolute)
         int OnExit() override;                  // restarts the program if asked
+#ifdef __WXOSX__
+        // Files opened from the Finder or dropped on the Dock icon.
+        void MacOpenFiles(const wxArrayString& names) override;
+#endif
 
 private:
         wxArrayString files_;                   // files to open once started
+        MainFrame* frame_ = nullptr;            // the main window, once started
 };
 
 wxIMPLEMENT_APP(EightyOneApp);
@@ -49,13 +55,11 @@ int EightyOneApp::OnExit()
         int code = wxApp::OnExit();
         if (Restart)
         {
-                char self[4096];
-                ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
-                if (n > 0)
+                std::string self = eo::ProgramPath();
+                if (!self.empty())
                 {
-                        self[n] = 0;
-                        char* args[] = { self, NULL };
-                        execv(self, args);
+                        char* args[] = { &self[0], NULL };
+                        execv(self.c_str(), args);
                 }
         }
         return code;
@@ -70,17 +74,18 @@ static std::string DataDir()
 }
 
 // The user's settings directory: $XDG_CONFIG_HOME/EightyOne, or
-// ~/.config/EightyOne.
+// ~/.config/EightyOne (macOS: ~/Library/Application Support/EightyOne).
 static std::string ConfigDir()
 {
         const char* xdg = getenv("XDG_CONFIG_HOME");
+        const char* home = getenv("HOME");
         std::string base;
         if (xdg && *xdg) base = xdg;
-        else
-        {
-                const char* home = getenv("HOME");
-                base = std::string(home ? home : ".") + "/.config";
-        }
+#ifdef __APPLE__
+        else base = std::string(home ? home : ".") + "/Library/Application Support";
+#else
+        else base = std::string(home ? home : ".") + "/.config";
+#endif
         return base + "/EightyOne";
 }
 
@@ -122,7 +127,22 @@ bool EightyOneApp::OnInit()
                 return false;
         }
         frame->Show();
+        frame_ = frame;
 
         for (const wxString& f : files_) frame->OpenFile(f);
+        files_.clear();
         return true;
 }
+
+#ifdef __WXOSX__
+void EightyOneApp::MacOpenFiles(const wxArrayString& names)
+{
+        if (!frame_)
+        {
+                // Before OnInit has finished: open them once started.
+                for (const wxString& f : names) files_.Add(f);
+                return;
+        }
+        for (const wxString& f : names) frame_->OpenFile(f);
+}
+#endif

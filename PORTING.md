@@ -1,7 +1,13 @@
-# EightyOne 1.41 – Linux port (Slackware64 15.0, Debian 13, Linux Mint 22, Arch Linux)
+# EightyOne+ – EightyOne 1.41 for Linux and macOS
 
-Stack: **CMake + GCC, wxWidgets 3.2 (GUI), SDL3 (sound and game
-controllers)**.  The emulation core and almost all of the original's
+Linux: Slackware64 15.0, Debian 13, Linux Mint 22, Arch Linux.  macOS: 11
+or later, Apple Silicon and Intel.
+
+Stack: **CMake + GCC or Clang, wxWidgets 3.2 (GUI; GTK 3 on Linux, Cocoa
+on macOS), SDL3 (sound and game controllers)**.  On macOS, wxWidgets and
+SDL3 are built by the project and linked statically into a universal
+(arm64 + x86_64) `EightyOne.app`; the section "macOS port" lists what
+differs there, and the rest of this document holds for both.  The emulation core and almost all of the original's
 forms are compiled from the Borland C++ Builder / VCL code base against a
 headless VCL (`port/compat`), and shown by a wxWidgets front end.  Every
 menu item of the Windows version is available.
@@ -22,15 +28,189 @@ menu item of the Windows version is available.
 | Interface 1 RS232 (serial device or TCP), TS2050, Centronics port, ZX Printer | working: output to a file, TCP or a serial device (termios); ZX Printer paper on screen, saved as .bmp |
 | Debugger: registers, breakpoints, step/run, history, symbols, profiler and plot, memory viewer, live memory overview | working |
 | Tools: BASIC lister, sound output, WAV loader, screenshots, memory blocks | working |
-| Upstream forms in the GUI (`port/gui/formview.cpp`) | generic: any headless form is shown as a wx dialog built from its .dfm (scaled to the GTK font); input drives the upstream event handlers and the widgets follow the model; menus, grids, list views, tool bars, glyphs, canvases (GDI emulation), question boxes |
+| Upstream forms in the GUI (`port/gui/formview.cpp`) | generic: any headless form is shown as a wx dialog built from its .dfm (scaled to the GTK or Cocoa font); input drives the upstream event handlers and the widgets follow the model; menus, grids, list views, tool bars, glyphs, canvases (GDI emulation), question boxes |
 | Help: documentation, examples, release history, About, splash screen | working |
 | Packages | Slackware (`packages/Slackware`, used; also built on -current), Debian 13 (`packages/Debian`), Linux Mint 22 (`packages/Mint`, with its own SDL3 packages) and Arch Linux (`packages/Arch`): I ran first tests on each |
+| macOS app and disk image | `EightyOne.app` (universal), `packages/macOS/make-dmg.sh`; checked on an Intel iMac (macOS 14): ZX81 typing, menus, Hardware and debugger windows, Spectrum games; built and tested on Apple Silicon by GitHub Actions (`.github/workflows/macos.yml`) |
 
 Tests: `ctest` in the build directory runs `eo-core-tests` (one test per
 feature, 29: Z80 core, machines booting, tapes and listings,
 snapshots, hardware and sound settings, Interface 1, ZX Printer, ports,
 game controllers, debugger, memory viewer, menus, question boxes ...)
 and `eo-gamepad-tests` (SDL3 virtual gamepads).
+
+## macOS port
+
+The macOS port began as a copy of the Linux port (then EightyOne-macOS,
+now merged back).  It built almost as it was: the emulation core needed four
+small fixes, the front end a handful of `__APPLE__` / `__WXOSX__` branches,
+and the build and packaging were redone for an app bundle.
+
+### Case-insensitive file names
+
+Upstream includes `<Windows.h>` and `"iniFiles.hpp"`, while the port's
+headers are `port/compat/windows.h` and `port/compat/IniFiles.hpp`.  Linux
+needs an alias for each other spelling, but macOS's default
+(case-insensitive) file system cannot hold two names that differ only in
+case: a clone keeps whichever was written last (the alias, which then
+included itself).  So the aliases live apart, in
+`port/compat/case-aliases/`, which CMakeLists.txt adds to the include path
+only when not building for Apple (a Mac finds the real headers by either
+spelling).  No two files in the tree may have names that differ only in
+case (`git ls-files | sort -f | uniq -di` lists none).
+
+### The emulation core
+
+- `src/libdsk/config.h` chose its Linux configuration on `__linux__` only;
+  any other system got its Windows one (`<windows.h>`, `winioctl.h`).
+  Now `__linux__ || __APPLE__`.
+- `src/SP0256/types.h` defined the `<stdint.h>` types itself for C
+  (`uint64_t` as `unsigned long`), which matches glibc but clashes with
+  macOS (`unsigned long long`).  C and macOS now include `<stdint.h>`.
+- `port/compat/comms.cpp`: `<linux/serial.h>` and the line error counters
+  (`TIOCGICOUNT`) only where they exist, so on macOS the RS232 frame,
+  overrun, parity and break events are not reported (data and modem
+  lines work); sockets are made non-blocking with `fcntl` (no
+  `SOCK_NONBLOCK`) and ignore `SIGPIPE` with `SO_NOSIGPIPE` (no
+  `MSG_NOSIGNAL`).  Serial ports are listed from `/dev/cu.*` (the
+  call-out devices, which do not wait for a carrier), without
+  `cu.Bluetooth-Incoming-Port` and `cu.debug-console`.
+- `port/tests/core_tests.cpp`: `bind()` resolved to `std::bind` with
+  libc++; now `::bind`.
+- The About box credit says "(macOS Port)" on a Mac (`AddPortCredit`).
+
+### Host calls
+
+- The program's own path: `GetModuleFileName` (`win32_compat.c`) uses
+  `_NSGetExecutablePath` (resolved with `realpath`) instead of
+  `/proc/self/exe`.  `eo::ProgramPath()` (emulator.h) wraps it for
+  `FromProgramDir` and for the restart after "Reset to Default Settings"
+  (`app.cpp`), which read `/proc/self/exe` themselves before.
+- `ShellExecute` (documents, folders, web links) runs `/usr/bin/open`
+  instead of `xdg-open`.
+- Settings: `~/Library/Application Support/EightyOne/` instead of
+  `~/.config/EightyOne/` (`$XDG_CONFIG_HOME` is still honoured when set).
+  The headless runner keeps `~/.config/eightyone-headless`.
+- Crash reports (`crashhandler.cpp`): there is no `/proc/self/maps`, so
+  `crash.log` gives the program's load address instead; addresses turn
+  into source lines with
+  `atos -o EightyOne.app/Contents/MacOS/EightyOne -l LOADADDRESS ADDRESS`.
+
+### The front end on Cocoa
+
+- **Keys** (`keymap.cpp`): wxOSX reports macOS virtual key codes
+  (`kVK_...`) as raw codes, not X11 keysyms, and calls the Command key
+  `WXK_CONTROL` and the Control key `WXK_RAW_CONTROL`.  Control is the
+  emulator's Ctrl (left/right told apart), Option its Alt, and Command is
+  never passed to the emulated machine: `DisplayPanel::OnKey` leaves
+  presses with Command to the menus.  Forms see Control as `ssCtrl`
+  (`RawControlDown`, the same as `ControlDown` elsewhere).  Menu shortcuts
+  written Ctrl+... are Command+... on a Mac (wx does this).  F1-F12 may
+  need the fn key on Mac keyboards.
+- **Menus** (`menubar.cpp`): File > Exit (`Exit1`) and Help > About
+  EightyOne (`AboutEightyOne1`) get `wxID_EXIT` / `wxID_ABOUT`, so macOS
+  shows them as Quit (Command-Q) and About in the application menu.
+- **Files from the Finder** (`app.cpp`): `MacOpenFiles` loads files opened
+  with EightyOne or dropped on its Dock icon (kept until the main window
+  exists if they come during start-up).
+- **Form controls** (`formview.cpp`, `CompactStyle`): Cocoa's small
+  control variant (`wxWINDOW_VARIANT_SMALL`, the form's font kept) stands
+  in for the GTK CSS that makes text boxes and buttons as compact as the
+  Windows ones.
+- **Pictures and icons**: all are the project's own PNGs
+  (`port/resources/`), the same on Linux and macOS; none come from the
+  desktop's icon theme.
+
+### wxWidgets and SDL3
+
+`tools/macos/build-deps.sh` downloads the release archives of
+**wxWidgets 3.2.12** and **SDL3 3.4.20** (the SlackBuilds.org versions),
+checks their SHA-256 (the digests GitHub publishes for the release
+assets), and builds both with CMake as static universal libraries
+(`CMAKE_OSX_ARCHITECTURES=arm64;x86_64`, deployment target 11.0) into
+`deps/macos`.  wxWidgets uses the system zlib (shared with the core) and
+its own copies of libpng, libjpeg, libtiff, expat and PCRE2; WebView, STC,
+media, OpenGL, AUI, ribbon, property grid, rich text and XRC are left out.
+`deps/macos/.stamp` records versions and architectures: the script does
+nothing when they match, and rebuilds when a version changes.
+`deps/downloads` keeps the archives (put them there to build offline);
+`./build.sh -x` removes the rest of `deps/`.
+
+CMake runs the script at configure time when the GUI is built, then finds
+wxWidgets through `deps/macos/bin/wx-config --static=yes` and SDL3 through
+its CMake package.  `build.sh` runs it first, so its progress shows (about
+15 minutes on an Intel iMac, once).  The program links only to system
+libraries and frameworks (`otool -L`).
+
+### The app bundle
+
+On macOS the `eightyone` target is `EightyOne.app` (`MACOSX_BUNDLE`,
+`OUTPUT_NAME EightyOne`):
+
+- `Info.plist` from `port/resources/macos/Info.plist.in`: bundle id
+  `io.github.antonioleal.EightyOne` (`EO_BUNDLE_ID`), version from
+  `project()`, minimum macOS, Retina capable, and document types for the
+  tape, snapshot and listing extensions with `LSHandlerRank` Alternate (it
+  offers to open them, never becomes their default application, e.g. for
+  .zip, .wav or .txt).
+- `EightyOne.icns`, made at build time with `sips` and `iconutil`, in all
+  sizes up to 1024 pixels, from `port/resources/macos/EightyOne-1024.png`.
+  That PNG is rendered from `EightyOne.svg`, a vector redrawing of the
+  port's ZX81 picture (`zx81.png` is only 128 pixels; it stays the window
+  and About box picture); the SVG says how to render it again.
+- The data (`ROMs/`, `ROM Cartridges/`, `Documentation/`, `Examples/`,
+  `NV_Memory/`, `ZXpand_SD_Card/`, `Release history.txt`) is kept up to
+  date in `Contents/Resources` by the `eightyone-data` target at every
+  build (`rsync --delete` per folder, without unpacked example disk
+  images), and `EO_DEFAULT_DATADIR` is `../Resources/` (relative to
+  `Contents/MacOS`).  The app is self-contained and can be moved anywhere.
+- `cmake --install` puts the app in `<prefix>/Applications`; the Linux
+  install rules (desktop entry, `/usr/share/eightyone`) are skipped.
+
+`-DCMAKE_OSX_ARCHITECTURES=arm64` (or `x86_64`) builds for one kind of Mac;
+`deps/` must then be built for it too (edit `ARCHS` in `build-deps.sh`).
+The headless runner and the tests are universal too, and run from the
+source tree as on Linux.
+
+### Disk image
+
+`packages/macOS/make-dmg.sh` is the macOS counterpart of the Linux packages: it builds a
+Release app in `build-release/`, runs the tests, checks that the program
+is universal (`lipo -verify_arch`), adds `LICENSES.txt` and the GPL to the
+app, signs it, and makes `EightyOne-macOS-1.41.dmg` (the app, a link to
+/Applications and the licences).  Signing is ad hoc by default, so
+Gatekeeper asks on the first launch (right-click > Open); with
+`CODESIGN_IDENTITY` (a Developer ID) it signs with the hardened runtime,
+and with `NOTARY_PROFILE` also notarises and staples the disk image.
+
+### Building on macOS
+
+```sh
+./build.sh -t              # wxWidgets/SDL3 if needed, configure, compile, run the tests
+open build/EightyOne.app   # the emulator
+open -a EightyOne FILE     # with a tape, program, listing or snapshot
+```
+
+Requirements: Xcode or its command line tools (`xcode-select --install`:
+Clang, make, git, Python 3, the macOS SDK with zlib; Python generates the
+form code at build time).  Nothing else: the scripts set up the rest in
+`deps/`.  `tools/macos/get-cmake.sh` prints the cmake to use: the installed
+one if it is 3.16 or later, else Kitware's universal CMake 4.4.5 (pinned
+and SHA-256-checked like the libraries; a patch release over a month old
+when pinned), downloaded once into `deps/cmake`.  `build.sh`,
+`build-deps.sh` and `make-dmg.sh` use it (as `$CMAKE`; CMakeLists.txt
+passes its own `CMAKE_COMMAND` to `build-deps.sh`).  wxWidgets and SDL3
+come from `tools/macos/build-deps.sh` (above).  `-DEO_BUILD_GUI=OFF` builds
+without the GUI (and without wx/SDL3, so without building `deps/`).
+`build.sh` tells the systems apart with `uname -s` (Darwin: get-cmake.sh and
+build-deps.sh first), counts CPUs with `sysctl` where there is no `nproc`,
+and falls back to the path as given where `readlink -f` is missing (before
+macOS 12.3).
+
+At run time the app finds its ROMs in its own `Contents/Resources`, or in
+`$EIGHTYONE_DATADIR`, and keeps its settings and its copies of the user's
+folders in `~/Library/Application Support/EightyOne/` (`$XDG_CONFIG_HOME`
+if set).  A debugger is run as `lldb` from `build/`.
 
 ## Building
 
@@ -103,7 +283,14 @@ port/tests/          CTest regression tests
 tools/fix-includes.py        include rewriter (case + '\' → '/')
 tools/dfm2cpp.py             .dfm (text or binary) → C++ that creates a form's controls
 tools/keyboards/             keyboard scans and kbtrace.py → port/resources/keyboards/*.svg
+tools/macos/build-deps.sh    downloads and builds wxWidgets and SDL3 into deps/ (macOS)
+tools/macos/get-cmake.sh     the installed cmake, or downloads CMake into deps/ (macOS)
+port/compat/case-aliases/    Windows.h, iniFiles.hpp: other spellings, Linux only
+port/resources/macos/        Info.plist.in, the app icon (EightyOne.svg, EightyOne-1024.png)
+packages/macOS/              make-dmg.sh (disk image), LICENSES.txt, README
+deps/                        wxWidgets and SDL3 on macOS (generated, not in git)
 build/forms/                 generated form code and build copies of HW_.cpp, kb_.cpp
+build/EightyOne.app          the emulator on macOS (build/eightyone on Linux)
 ```
 
 ## How the port works
@@ -397,7 +584,8 @@ The About box is upstream's `About_.cpp` (compiled with `GetVersionNumber`
 from forms.cpp instead of Win32 version resources), with its pictures
 (`TImage` `Picture.Data`), bold/underlined/coloured labels and the clickable
 link, plus one line added by the port under the last copyright line:
-"© 2026 Antonio Leal (Linux Port)" (`AddPortCredit` in forms.cpp).
+"© 2026 Antonio Leal (Linux Port)", or "(macOS Port)" on a Mac
+(`AddPortCredit` in forms.cpp).
 
 ## ZX97 options and the tape block editors
 
@@ -878,7 +1066,13 @@ Windows).  Test: the picture is replaced and the manual's URL is there.
 
 ## Next steps
 
-(Nothing pending.)
+macOS, still to try:
+
+- Sound (SDL3 audio) and game controllers on a Mac with them; the gamepad
+  tests pass with SDL's virtual gamepad.
+- `packages/macOS/make-dmg.sh` end to end, and the disk image on a Mac
+  that has never built the project (Gatekeeper, ad hoc signature).
+- The forms with Cocoa's small controls, form by form, as was done for GTK.
 
 Deferred (I said "forget it for now"):
 

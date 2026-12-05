@@ -1,12 +1,16 @@
-# EightyOne-Linux
+# EightyOne+
 
-A native Linux port of **EightyOne 1.41**, the Sinclair ZX80 / ZX81 / ZX
-Spectrum emulator by Michael D Wynne, Charlie Robson and Paul Farrow.
+A native Linux and macOS port of **EightyOne 1.41**, the Sinclair ZX80 /
+ZX81 / ZX Spectrum emulator by Michael D Wynne, Charlie Robson and Paul
+Farrow. It is not an official release of EightyOne.
+
+EightyOne+ joins the former EightyOne-Linux and EightyOne-macOS projects
+in one source tree.
 
 The original is a Windows program written with Borland C++ Builder and the
-VCL. This port builds the original emulator sources with GCC and CMake, and
-runs them in a wxWidgets 3.2 window with SDL3 for sound and game
-controllers. It is not a rewrite. The upstream code (the Z80 core, the
+VCL. This port builds the original emulator sources with GCC or Clang and
+CMake, and runs them in a wxWidgets 3.2 window (GTK 3 on Linux, Cocoa on
+macOS) with SDL3 for sound and game controllers. It is not a rewrite. The upstream code (the Z80 core, the
 machines, the tape and disk systems, and the dialogs and tools) is compiled
 nearly unchanged. A small compatibility layer stands in for the parts of
 Windows and the VCL that it uses.
@@ -46,10 +50,13 @@ Windows and the VCL that it uses.
   - Border sizes from none to the full frame.
   - Display annotations (colourised sync and interrupt timing) on the ZX80
     and ZX81.
-- **Settings:** kept per user in `~/.config/EightyOne`. Saved configurations
-  can be loaded from the Options menu.
+- **Settings:** kept per user in `~/.config/EightyOne` (macOS:
+  `~/Library/Application Support/EightyOne`). Saved configurations can be
+  loaded from the Options menu.
 
 ## Requirements
+
+### Linux
 
 - GCC (C++14), CMake 3.16 or later, Python 3, zlib
 - wxWidgets 3.2 (GTK 3)
@@ -76,13 +83,46 @@ package. `packages/Mint/build-deb.sh` builds and installs one first
 sudo pacman -S --needed base-devel cmake python pkgconf wxwidgets-gtk3 sdl3
 ```
 
+### macOS
+
+- **To run:** macOS 11 (Big Sur) or later, on Apple Silicon or Intel. The
+  app is universal (arm64 + x86_64) and needs nothing installed.
+- **To build:** only **Xcode**, from the App Store, or just its command
+  line tools:
+
+  ```sh
+  xcode-select --install
+  ```
+
+  With the full Xcode, start it once (or run
+  `sudo xcodebuild -license accept`) so that its licence is accepted
+  before building. Xcode provides the compiler, `make`, `git`, Python 3
+  and the macOS SDK.
+
+> **Note:** install nothing else. Everything else the build needs is
+> downloaded and set up by the build script itself, into `deps/` in the
+> source tree, checked against SHA-256 digests:
+>
+> - **CMake 4.4.5**, when no CMake 3.16 or later is installed
+>   (`tools/macos/get-cmake.sh`)
+> - **wxWidgets 3.2.12** and **SDL3 3.4.20**, the versions of
+>   SlackBuilds.org, built as static universal libraries and linked into
+>   the app (`tools/macos/build-deps.sh`; about 15 minutes, once)
+>
+> Nothing is installed outside the source tree: no Homebrew, no
+> `/usr/local`, no admin password. `./build.sh -x` removes what was built
+> there and keeps the downloads, so a later build works offline.
+
 ## Building
 
 ```sh
 ./build.sh          # configure and compile into build/
 ./build.sh -t       # ... and run the test suite
-build/eightyone     # run the emulator from the source tree
+build/eightyone     # Linux: run the emulator from the source tree
+open build/EightyOne.app    # macOS
 ```
+
+On macOS, `build.sh` first sets up CMake, wxWidgets and SDL3 if needed.
 
 `./build.sh -h` lists the options: clean, debug or release build, jobs, and
 distclean.
@@ -95,13 +135,23 @@ cmake --build build -j"$(nproc)"
 (cd build && ctest --output-on-failure)
 ```
 
+On macOS use an installed CMake (or the one `tools/macos/get-cmake.sh`
+prints); the configure step also builds wxWidgets and SDL3 if needed, and
+`sysctl -n hw.ncpu` gives the number of jobs.
+
 `-DEO_BUILD_GUI=OFF` builds only the emulation core, the headless runner
 and the tests, without wxWidgets or SDL3.
+`-DCMAKE_OSX_ARCHITECTURES=arm64` (or `x86_64`) builds for one kind of Mac
+only.
 
 The build tree is relocatable. A program built in `build/` finds its ROMs
 and other data in the tree's `src/` folder, wherever the tree is moved to.
+`EightyOne.app` is self-contained: the ROMs, examples and documentation
+are kept up to date in its `Contents/Resources` at each build.
 
 ## Installing
+
+### Linux
 
 Packages are the preferred way to install:
 
@@ -127,6 +177,12 @@ cmake --build build -j"$(nproc)"
 sudo cmake --install build
 ```
 
+### macOS
+
+`packages/macOS/make-dmg.sh` builds a release `EightyOne-macOS-1.41.dmg`;
+open it and drag EightyOne to Applications (see `packages/macOS/README`,
+also for signing). Or copy `build/EightyOne.app` to `/Applications`.
+
 ## Running
 
 ```sh
@@ -137,15 +193,29 @@ eightyone [FILE ...]
 can also drop files on the window. The menus and keyboard shortcuts are
 those of the Windows version. Esc toggles full screen.
 
-- **Settings:** `~/.config/EightyOne/EightyOne.ini` (`$XDG_CONFIG_HOME` is
-  honoured). The first run also puts writable copies of the example programs
+On macOS, open EightyOne from Applications, or drop files on its window or
+Dock icon; from a terminal: `open -a EightyOne FILE ...`. The Mac
+differences:
+
+- **Keys:** the Control key is the emulator's Ctrl and Option its Alt.
+  Command is kept for menu shortcuts. On laptops, F1-F12 may need the fn
+  key.
+- **Menus:** Quit (Command-Q) and About EightyOne are in the EightyOne
+  application menu.
+
+Other details:
+
+- **Settings:** `~/.config/EightyOne/EightyOne.ini`, on macOS
+  `~/Library/Application Support/EightyOne/EightyOne.ini`
+  (`$XDG_CONFIG_HOME` is honoured when set). The first run also puts writable copies of the example programs
   there, along with the non-volatile memory images and the ZXpand SD card.
 - **Data directory:** set `$EIGHTYONE_DATADIR` to use ROMs from another
   directory (one containing `ROMs/`).
-- **Serial ports** (Interface 1 or TS2050 RS232): your user must be in the
-  `dialout` group.
-- **Crashes:** if the emulator crashes, it writes a report to
-  `~/.config/EightyOne/crash.log`.
+- **Serial ports** (Interface 1 or TS2050 RS232): on Linux your user must
+  be in the `dialout` group; on macOS the `/dev/cu.*` devices are offered,
+  e.g. USB serial adapters.
+- **Crashes:** if the emulator crashes, it writes a report, `crash.log`, to
+  the settings directory.
 
 There is also a GUI-less runner, used for testing:
 
@@ -157,15 +227,16 @@ build/eightyone-headless --machine zx81 --frames 250 --type "p2+2|" --ppm out.pp
 
 | Path | Contents |
 |---|---|
-| `src/` | The upstream EightyOne 1.41 sources, nearly unchanged. Port-only edits are marked `#ifdef EO_LINUX_PORT`. Also holds the ROMs, documentation and examples. |
-| `port/compat/` | A minimal VCL and Win32 for the upstream code: controls as plain data, GDI drawing, INI files, serial ports and sockets |
+| `src/` | The upstream EightyOne 1.41 sources, nearly unchanged. Port-only edits are marked `#ifdef EO_LINUX_PORT` (on macOS too); macOS-only code uses `__APPLE__` / `__WXOSX__`. Also holds the ROMs, documentation and examples. |
+| `port/compat/` | A minimal VCL and Win32 for the upstream code: controls as plain data, GDI drawing, INI files, serial ports and sockets. `case-aliases/` holds headers upstream includes with another case (Linux only). |
 | `port/gui/` | The wxWidgets front end: the main window, the display, menus, the window for each upstream form, SDL3 sound and game controllers |
 | `port/core/` | Emulator start-up, the frame loop, display rendering and tape helpers |
 | `port/forms/`, `port/facade/` | The ported main-window menu handlers, and headers that stand in for upstream ones |
 | `port/host/` | The interface between the emulation core and its front end |
 | `port/tests/` | The regression tests run by `ctest` |
 | `tools/` | Build-time generators. `dfm2cpp.py` turns the forms' .dfm files into C++. `keyboards/` holds scans of real keyboards and the tracer that turns them into the keyboard map's SVGs (`port/resources/keyboards/`). |
-| `packages/` | Slackware, Debian, Linux Mint and Arch Linux packaging |
+| `tools/macos/` | `build-deps.sh` builds wxWidgets and SDL3 into `deps/`; `get-cmake.sh` finds or downloads CMake |
+| `packages/` | Slackware, Debian, Linux Mint and Arch Linux packaging; the macOS disk image (`packages/macOS/make-dmg.sh`) and licences |
 
 [PORTING.md](PORTING.md) describes the port in detail, feature by feature,
 with its design decisions and what is still missing.
@@ -183,7 +254,9 @@ Every menu item of the Windows version is available. Known gaps:
 ## License
 
 EightyOne is free software under the **GNU General Public License, version 2
-or later** (see `src/gpl.txt`). The Linux port is under the same licence.
+or later** (see `src/gpl.txt`). The port is under the same licence. On
+macOS, wxWidgets (wxWindows Library Licence) and SDL3 (zlib licence) are
+linked into the app; see `packages/macOS/LICENSES.txt`.
 
 - EightyOne: © 2003-2008 Michael D Wynne, © 2011-2025 Charlie Robson and Paul
   Farrow. Upstream: <https://sourceforge.net/projects/eightyone-sinclair-emulator>
@@ -192,4 +265,4 @@ or later** (see `src/gpl.txt`). The Linux port is under the same licence.
   AY code from Z81 by Russell Marks.
 - The ROM images are those distributed with EightyOne. Their copyright stays
   with their owners.
-- The Linux port: © 2026 Antonio Leal.
+- The Linux and macOS port: © 2026 Antonio Leal.

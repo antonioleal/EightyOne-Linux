@@ -61,6 +61,9 @@
 #include "vcl_model.h"
 #include "main_.h"
 #include "keymap.h"
+#ifdef __WXOSX__
+#include "macchoice.h"
+#endif
 
 namespace {
 
@@ -170,6 +173,13 @@ void CompactStyle(wxWindow* w)
         }
         GtkWidget* widget = static_cast<GtkWidget*>(w->GetHandle());
         if (widget) gtk_style_context_add_class(gtk_widget_get_style_context(widget), "eo-compact");
+        w->InvalidateBestSize();
+        w->SetSize(wxSize(w->GetSize().x, w->GetBestSize().y));
+#elif defined(__WXOSX__)
+        // Cocoa's small controls are close to the Windows sizes.
+        wxFont font = w->GetFont();
+        w->SetWindowVariant(wxWINDOW_VARIANT_SMALL);
+        w->SetFont(font);       // keep the form's font
         w->InvalidateBestSize();
         w->SetSize(wxSize(w->GetSize().x, w->GetBestSize().y));
 #else
@@ -684,7 +694,7 @@ void FormView::OnKeyWindow(wxKeyEvent& event)
         WORD key = (WORD)vk;
         TShiftState shift;
         if (event.ShiftDown()) shift << ssShift;
-        if (event.ControlDown()) shift << ssCtrl;
+        if (event.RawControlDown()) shift << ssCtrl;      // Control, not Command, on a Mac
         if (event.AltDown()) shift << ssAlt;
         handler(form_, key, shift);
 }
@@ -989,6 +999,9 @@ wxWindow* FormView::Create(TControl* c, const Placement& p)
                                 combo->ItemIndex = w->GetSelection();
                                 combo->Change();
                                 AfterUserAction();
+#ifdef __WXOSX__
+                                SyncChoiceTicks(w);
+#endif
                         });
                         return w;
                 }
@@ -1375,6 +1388,9 @@ void FormView::Sync()
                         for (int i = 0; i < combo->Items->Count; i++) items.Add(W(combo->Items->Strings[i]));
                         if (items != ch->GetStrings()) ch->Set(items);
                         ch->SetSelection(combo->ItemIndex >= 0 ? (int)combo->ItemIndex : wxNOT_FOUND);
+#ifdef __WXOSX__
+                        SyncChoiceTicks(ch);
+#endif
                 }
                 else if (wxComboBox* cmb = wxDynamicCast(w, wxComboBox))
                 {
@@ -1713,7 +1729,7 @@ void FormView::OnMouseWindow(wxMouseEvent& event)
         if (event.LeftIsDown()) shift << ssLeft;
         if (event.RightIsDown()) shift << ssRight;
         if (event.ShiftDown()) shift << ssShift;
-        if (event.ControlDown()) shift << ssCtrl;
+        if (event.RawControlDown()) shift << ssCtrl;      // Control, not Command, on a Mac
         form_->OnMouseMove(form_, shift, (int)(event.GetX() / scale_), (int)((event.GetY() - top_) / scale_));
         Sync();
 }

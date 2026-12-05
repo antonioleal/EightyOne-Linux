@@ -1,35 +1,43 @@
 #!/bin/bash
 #
-# build.sh - configure and compile the EightyOne Linux port.
+# build.sh - configure and compile EightyOne on Linux or macOS.
 #
 # Usage: ./build.sh [options]
 #
 #   -c, --clean     remove the build directory first (full rebuild)
-#   -x, --distclean remove everything generated (build directory, caches,
-#                   unpacked example disk images) and stop: leaves only what
-#                   is needed to build from source
+#   -x, --distclean remove everything generated (build directories, caches,
+#                   unpacked example disk images, the wxWidgets, SDL3 and
+#                   CMake builds in deps/ but not their downloads) and stop: leaves
+#                   only what is needed to build from source
 #   -d, --debug     Debug build (default: RelWithDebInfo)
 #   -r, --release   Release build
 #   -t, --test      run the test suite after building
 #   -j N            parallel jobs (default: number of CPUs)
 #   -h, --help      show this help
 #
-# Output goes to ./build: eightyone (the emulator), eightyone-headless and
-# eo-core-tests.
+# Output goes to ./build: the emulator (eightyone on Linux, EightyOne.app on
+# macOS), eightyone-headless and eo-core-tests.  On macOS the first build
+# also builds wxWidgets and SDL3 into ./deps (tools/macos/build-deps.sh;
+# once, ~15 minutes); on Linux they come from the distribution.
 
 set -euo pipefail
 
-cd "$(dirname "$(readlink -f "$0")")"
+# readlink -f: the real tree when build.sh is run through a link (older
+# macOS has no -f: there, the directory as given).
+cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")"
+
+MACOS=0
+[ "$(uname -s)" = Darwin ] && MACOS=1
 
 BUILD_DIR=build
 BUILD_TYPE=RelWithDebInfo
-JOBS=$(nproc 2>/dev/null || echo 2)
+JOBS=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
 CLEAN=0
 DISTCLEAN=0
 TEST=0
 
 usage() {
-        sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -57,7 +65,8 @@ if [ "$DISTCLEAN" = 1 ]; then
                 rm -rf -- "$path"
                 removed=1
         done < <(find . -path ./.git -prune -o \( \
-                        \( -path "./$BUILD_DIR" -o -path ./.cache -o -name __pycache__ \) -prune -print0 \) -o \
+                        \( -path "./$BUILD_DIR" -o -path ./build-release -o -path ./.cache -o -name __pycache__ -o \
+                           -path ./deps/macos -o -path ./deps/src -o -path ./deps/build -o -path ./deps/cmake \) -prune -print0 \) -o \
                         \( -type f \( -name '*.o' -o -name '*.ppm' \) -print0 \))
         # Example disk images unpacked from <image>.tar.xz by older builds
         while IFS= read -r -d '' archive; do
@@ -79,7 +88,9 @@ if [ "$DISTCLEAN" = 1 ]; then
         exit 0
 fi
 
-for tool in cmake make g++; do
+TOOLS="make c++"
+[ "$MACOS" = 1 ] || TOOLS="cmake make g++"
+for tool in $TOOLS; do
         command -v "$tool" >/dev/null || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
 
@@ -103,18 +114,33 @@ if [ -f "$BUILD_DIR/CMakeCache.txt" ] &&
         rm -f "$BUILD_DIR/CMakeCache.txt"
 fi
 
+# macOS: CMake is the installed one, else downloaded into deps/cmake.  Then
+# wxWidgets and SDL3 (the configure step would build them too, silently).
+# Linux: the distribution's.
+if [ "$MACOS" = 1 ]; then
+        CMAKE=$(tools/macos/get-cmake.sh)
+        export CMAKE
+        tools/macos/build-deps.sh -j"$JOBS"
+        CTEST="$(dirname "$CMAKE")/ctest"
+else
+        CMAKE=cmake
+        CTEST=ctest
+fi
+
 echo "==> Configuring ($BUILD_TYPE)"
-cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" >/dev/null
+"$CMAKE" -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" >/dev/null
 
 echo "==> Compiling with $JOBS jobs"
-cmake --build "$BUILD_DIR" -- -j"$JOBS"
+"$CMAKE" --build "$BUILD_DIR" -- -j"$JOBS"
 
 if [ "$TEST" = 1 ]; then
         echo "==> Running tests"
-        (cd "$BUILD_DIR" && ctest --output-on-failure)
+        (cd "$BUILD_DIR" && "$CTEST" --output-on-failure)
 fi
 
-if [ -x "$BUILD_DIR/eightyone" ]; then
+if [ -d "$BUILD_DIR/EightyOne.app" ]; then
+        echo "==> Done: open $BUILD_DIR/EightyOne.app"
+elif [ -x "$BUILD_DIR/eightyone" ]; then
         echo "==> Done: run $BUILD_DIR/eightyone"
 else
         echo "==> Done: $BUILD_DIR/eightyone-headless (GUI not built)"

@@ -1,4 +1,4 @@
-#if defined(__linux__)
+#if defined(__linux__) || defined(__APPLE__)
 /* Auto-configuration for Linux (EightyOne Linux port) */
 #include <stdlib.h>
 #include <stdio.h>

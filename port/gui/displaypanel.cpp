@@ -94,6 +94,14 @@ void DisplayPanel::OnKey(wxKeyEvent& event)
         }
         bool down = event.GetEventType() == wxEVT_KEY_DOWN;
         bool alt = event.GetKeyCode() == WXK_ALT || event.AltDown();
+#ifdef __WXOSX__
+        // Keys pressed with Command are menu shortcuts (or the system's).
+        if (down && event.CmdDown())
+        {
+                event.Skip();
+                return;
+        }
+#endif
 
         // Key releases always reach the emulator (no stuck keys).  Presses
         // with Alt belong to the menus, as upstream's PCKeyDown ignores keys

@@ -207,14 +207,18 @@ FullScreenOptions GetFullScreenOptions()
         return o;
 }
 
+std::string ProgramPath()
+{
+        char exe[4096];
+        DWORD n = GetModuleFileName(NULL, exe, sizeof(exe));
+        return n ? std::string(exe, n) : std::string();
+}
+
 std::string FromProgramDir(const std::string& path)
 {
         if (!path.empty() && path[0] == '/') return path;
-        char exe[4096];
-        ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
-        if (n <= 0) return path;                // relative to the current directory
-        exe[n] = '\0';
-        std::string dir(exe);
+        std::string dir = ProgramPath();
+        if (dir.empty()) return path;           // relative to the current directory
         dir.erase(dir.rfind('/') + 1);
         std::string result = dir + path;
         // Tidy "build/../src/" to ".../src/" when it exists.

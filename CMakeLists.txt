@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 
+# macOS: one universal program for Apple Silicon and Intel Macs, from Big
+# Sur (the first release for Apple Silicon) on.  Must be set before project().
+if(CMAKE_HOST_APPLE)
+  set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Architectures to build for (both: a universal program)")
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS release to run on")
+endif()
+
 project(EightyOne VERSION 1.41 LANGUAGES C CXX)
 
 # Upstream code predates C++17 (it uses 'register', implicit conversions, ...).
@@ -63,6 +70,12 @@ set(EO_INCLUDE_DIRS
   ${SRC}/zx81 ${SRC}/z80
   ${SRC}
 )
+# Upstream includes <Windows.h> and "iniFiles.hpp": aliases for file systems
+# that tell case apart (on a Mac they would clash with windows.h and
+# IniFiles.hpp, which it finds by either name).
+if(NOT APPLE)
+  list(APPEND EO_INCLUDE_DIRS ${PORT}/compat/case-aliases)
+endif()
 
 set(EO_WARNINGS -Wall -Wno-unknown-pragmas -Wno-unused-variable
   -Wno-unused-but-set-variable -Wno-unused-function -Wno-parentheses
@@ -307,13 +320,31 @@ add_test(NAME core COMMAND eo-core-tests)
 # wxWidgets 3.2 front end.  Slackware may have wxGTK3 3.0 installed next to
 # wxWidgets 3.2 (both SBo); pin wx-config to 3.2.
 option(EO_BUILD_GUI "Build the wxWidgets front end" ON)
+if(EO_BUILD_GUI AND APPLE)
+  # macOS: wxWidgets and SDL3 are built by the project itself as static
+  # universal libraries (tools/macos/build-deps.sh, the versions of
+  # SlackBuilds.org), so the app needs nothing installed.  The script does
+  # nothing when they are already built.
+  set(EO_MACOS_DEPS ${CMAKE_CURRENT_SOURCE_DIR}/deps/macos)
+  execute_process(COMMAND ${CMAKE_COMMAND} -E env CMAKE=${CMAKE_COMMAND}
+                          ${CMAKE_CURRENT_SOURCE_DIR}/tools/macos/build-deps.sh
+                  RESULT_VARIABLE EO_DEPS_RESULT)
+  if(NOT EO_DEPS_RESULT EQUAL 0)
+    message(FATAL_ERROR "Building wxWidgets and SDL3 failed (tools/macos/build-deps.sh)")
+  endif()
+  list(PREPEND CMAKE_PREFIX_PATH ${EO_MACOS_DEPS})
+  set(wxWidgets_CONFIG_EXECUTABLE ${EO_MACOS_DEPS}/bin/wx-config)
+  set(wxWidgets_CONFIG_OPTIONS --static=yes)
+endif()
 if(EO_BUILD_GUI)
-  set(wxWidgets_CONFIG_OPTIONS --version=3.2)
+  if(NOT APPLE)
+    set(wxWidgets_CONFIG_OPTIONS --version=3.2)
+  endif()
   find_package(wxWidgets 3.2 REQUIRED COMPONENTS core base)
   find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
   include(${wxWidgets_USE_FILE})
 
-  add_executable(eightyone
+  add_executable(eightyone MACOSX_BUNDLE
     ${PORT}/gui/app.cpp
     ${PORT}/gui/mainframe.cpp
     ${PORT}/gui/displaypanel.cpp
@@ -324,6 +355,11 @@ if(EO_BUILD_GUI)
     ${PORT}/gui/crashhandler.cpp
     ${PORT}/gui/appicon.cpp
     ${PORT}/gui/gamepads.cpp)
+  if(APPLE)
+    # Objective-C++: Cocoa details wxWidgets leaves out.
+    enable_language(OBJCXX)
+    target_sources(eightyone PRIVATE ${PORT}/gui/macchoice.mm)
+  endif()
   # Function names in crash reports (crashhandler.cpp).
   set_target_properties(eightyone PROPERTIES ENABLE_EXPORTS ON)
   # The form view works directly on the headless VCL controls: it alone sees
@@ -338,14 +374,70 @@ if(EO_BUILD_GUI)
   # wxGTK: the form view makes GTK's text boxes as compact as the Windows
   # ones the forms were laid out for (formview.cpp, CompactStyle).
   find_package(PkgConfig)
-  if(PkgConfig_FOUND)
+  if(PkgConfig_FOUND AND NOT APPLE)
     pkg_check_modules(GTK3 IMPORTED_TARGET gtk+-3.0)
     if(GTK3_FOUND)
       target_link_libraries(eightyone PRIVATE PkgConfig::GTK3)
       target_compile_definitions(eightyone PRIVATE EO_HAVE_GTK3)
     endif()
   endif()
-  target_compile_definitions(eightyone PRIVATE EO_DEFAULT_DATADIR="${EO_DATADIR_DEFINE}/")
+  if(APPLE)
+    # EightyOne.app: the program in Contents/MacOS, its icon and data (ROMs,
+    # examples, documentation) in Contents/Resources, so the app can be
+    # moved anywhere, e.g. to /Applications.
+    set(EO_BUNDLE_ID "io.github.antonioleal.EightyOne" CACHE STRING "The macOS app's bundle identifier")
+    set(EO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
+    configure_file(${PORT}/resources/macos/Info.plist.in ${EO_PLIST} @ONLY)
+
+    # The icon, in every size from the 1024-pixel rendering of
+    # port/resources/macos/EightyOne.svg (sips and iconutil come with macOS).
+    set(EO_ICON_PNG ${PORT}/resources/macos/EightyOne-1024.png)
+    set(EO_ICONSET ${CMAKE_CURRENT_BINARY_DIR}/EightyOne.iconset)
+    set(EO_ICNS ${CMAKE_CURRENT_BINARY_DIR}/EightyOne.icns)
+    set(EO_ICON_COMMANDS)
+    foreach(size_name 16:icon_16x16 32:icon_16x16@2x 32:icon_32x32 64:icon_32x32@2x
+                      128:icon_128x128 256:icon_128x128@2x 256:icon_256x256 512:icon_256x256@2x
+                      512:icon_512x512 1024:icon_512x512@2x)
+      string(REPLACE ":" ";" pair ${size_name})
+      list(GET pair 0 size)
+      list(GET pair 1 name)
+      list(APPEND EO_ICON_COMMANDS COMMAND sips -z ${size} ${size} ${EO_ICON_PNG}
+                                   --out ${EO_ICONSET}/${name}.png >/dev/null)
+    endforeach()
+    add_custom_command(OUTPUT ${EO_ICNS}
+      COMMAND ${CMAKE_COMMAND} -E make_directory ${EO_ICONSET}
+      ${EO_ICON_COMMANDS}
+      COMMAND iconutil -c icns -o ${EO_ICNS} ${EO_ICONSET}
+      DEPENDS ${EO_ICON_PNG}
+      COMMENT "Making the app icon")
+    target_sources(eightyone PRIVATE ${EO_ICNS})
+    set_source_files_properties(${EO_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(eightyone PROPERTIES
+      OUTPUT_NAME EightyOne
+      MACOSX_BUNDLE_INFO_PLIST ${EO_PLIST})
+
+    # The data (about 8 MB), brought up to date in the app at every build:
+    # rsync copies what changed and, folder by folder, removes what was
+    # deleted.  Unpacked copies of the large example disk images are left
+    # out (each user's copy of Examples gets them from the .tar.xz on first
+    # run).
+    set(EO_RESOURCES $<TARGET_BUNDLE_CONTENT_DIR:eightyone>/Resources)
+    set(EO_DATA_COMMANDS)
+    foreach(dir ROMs "ROM Cartridges" Documentation NV_Memory ZXpand_SD_Card Examples)
+      list(APPEND EO_DATA_COMMANDS COMMAND rsync -a --delete
+           --exclude divIDETest.hdf --exclude ZXCFTest.hdf --exclude FatTest.vhd
+           "${SRC}/${dir}/" "${EO_RESOURCES}/${dir}/")
+    endforeach()
+    add_custom_target(eightyone-data ALL
+      ${EO_DATA_COMMANDS}
+      COMMAND rsync -a "${SRC}/Release history.txt" "${EO_RESOURCES}/"
+      COMMENT "Updating the data in EightyOne.app"
+      VERBATIM)
+    add_dependencies(eightyone-data eightyone)
+    target_compile_definitions(eightyone PRIVATE EO_DEFAULT_DATADIR="../Resources/")
+  else()
+    target_compile_definitions(eightyone PRIVATE EO_DEFAULT_DATADIR="${EO_DATADIR_DEFINE}/")
+  endif()
   target_compile_options(eightyone PRIVATE ${EO_WARNINGS})
 
   # The SDL3 game controller source, tested with SDL's virtual gamepad.
@@ -358,11 +450,19 @@ endif()
 
 # ------------------------------------------------------------- install ---
 # make install: the program, a desktop entry and its icon; with
-# -DEO_DATADIR=<dir> (e.g. /usr/share/eightyone, as the packages in
-# packages/ use) also the data it reads there.  Folders the emulator writes
+# -DEO_DATADIR=<dir> (e.g. /usr/share/eightyone, as the Linux packages of
+# EightyOne-Linux use) also the data it reads there.  Folders the emulator writes
 # to (and the examples) are copied to each user's ~/.config/EightyOne on
 # first run (seedUserFolders in port/core/emulator.cpp).
 include(GNUInstallDirs)
+if(APPLE)
+  # macOS: the app is self-contained; "cmake --install" puts it in
+  # <prefix>/Applications (packages/macOS makes a disk image instead).
+  if(EO_BUILD_GUI)
+    install(TARGETS eightyone BUNDLE DESTINATION Applications)
+  endif()
+  return()
+endif()
 if(EO_BUILD_GUI)
   install(TARGETS eightyone RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()

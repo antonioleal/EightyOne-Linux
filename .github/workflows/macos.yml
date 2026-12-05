@@ -1,0 +1,89 @@
+# Builds EightyOne-macOS on GitHub's Apple Silicon Macs, runs the tests
+# there natively (arm64), checks that the emulator draws exactly what it
+# draws on Intel, starts the app, and makes the disk image.
+name: Apple Silicon
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:      # the "Run workflow" button in the Actions tab
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both Apple Silicon (arm64); GitHub's free macOS runners as of
+        # 2026-11 (see github.com/actions/runner-images).
+        os: [macos-15, macos-26]
+    env:
+      # Screens drawn by eightyone-headless on an Intel Mac (x86_64).  The
+      # emulation is deterministic, so arm64 must draw the same pixels.
+      ZX81_SHA256: d872d21917a7ca123f8a0620f53e76b9cbb3944ccfd563b30fa69000356d1713
+      SPEC48_SHA256: 67bd4fe824e1f63893d4945c84c1471d29387f79ca137e7a1951ce2030685530
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Machine
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          sysctl -n machdep.cpu.brand_string
+          test "$(uname -m)" = arm64
+
+      # wxWidgets, SDL3 (and CMake, if needed) built by tools/macos/*.sh.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: |
+            deps/downloads
+            deps/macos
+            deps/cmake
+          key: deps-${{ matrix.os }}-${{ hashFiles('tools/macos/build-deps.sh', 'tools/macos/get-cmake.sh') }}
+
+      - name: Build and test
+        run: ./build.sh -t
+
+      - name: Universal program
+        run: |
+          lipo -info build/EightyOne.app/Contents/MacOS/EightyOne
+          lipo build/EightyOne.app/Contents/MacOS/EightyOne -verify_arch arm64 x86_64
+          otool -L build/EightyOne.app/Contents/MacOS/EightyOne
+
+      - name: Same screens as on Intel
+        run: |
+          mkdir -p screens
+          arch -arm64 build/eightyone-headless --machine zx81 --frames 300 --type 'p2+2|' --ppm screens/zx81.ppm
+          arch -arm64 build/eightyone-headless --machine spec48 --frames 300 --ppm screens/spec48.ppm
+          for m in zx81 spec48; do sips -s format png screens/$m.ppm --out screens/$m.png >/dev/null; done
+          echo "$ZX81_SHA256  screens/zx81.ppm" | shasum -a 256 -c -
+          echo "$SPEC48_SHA256  screens/spec48.ppm" | shasum -a 256 -c -
+
+      - name: Start the app
+        run: |
+          open build/EightyOne.app
+          sleep 15
+          pgrep -lx EightyOne
+          screencapture -x screens/app.png || echo "no screenshot (screen recording not allowed)"
+          crash="$HOME/Library/Application Support/EightyOne/crash.log"
+          if [ -f "$crash" ]; then cat "$crash"; exit 1; fi
+          pkill -x EightyOne
+
+      - name: Disk image
+        if: matrix.os == 'macos-26'
+        run: packages/macOS/make-dmg.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: screens-${{ matrix.os }}
+          path: screens/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: matrix.os == 'macos-26'
+        with:
+          name: EightyOne-macOS-dmg
+          path: EightyOne-macOS-*.dmg

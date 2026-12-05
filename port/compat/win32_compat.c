@@ -16,6 +16,10 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <stdlib.h>
+#endif
 #include "direct.h"
 
 /* ---------------------------------------------------------------- Keyboard */
@@ -81,7 +85,8 @@ DWORD GetLastError(void)
 }
 
 /* ShellExecute(..., "explore", dir, ...) and (..., "open", program, file,
-   dir, ...): open the folder or file with xdg-open.  The Windows program
+   dir, ...): open the folder or file with the desktop's default handler
+   (open on macOS, xdg-open elsewhere).  The Windows program
    name (e.g. Notepad.exe) is ignored. */
 HINSTANCE ShellExecute(HWND hwnd, LPCSTR operation, LPCSTR file, LPCSTR parameters, LPCSTR directory, int show)
 {
@@ -95,14 +100,18 @@ HINSTANCE ShellExecute(HWND hwnd, LPCSTR operation, LPCSTR file, LPCSTR paramete
         else
                 snprintf(target, sizeof(target), "%s", file ? file : "");
 
-        /* Double fork: xdg-open is reparented to init, so no zombie is
+        /* Double fork: the opener is reparented to init, so no zombie is
            left behind and the emulator does not wait for it. */
         pid = fork();
         if (pid == 0)
         {
                 if (fork() == 0)
                 {
+#ifdef __APPLE__
+                        execlp("/usr/bin/open", "open", target, (char*)NULL);
+#else
                         execlp("xdg-open", "xdg-open", target, (char*)NULL);
+#endif
                         _exit(127);
                 }
                 _exit(0);
@@ -184,9 +193,26 @@ DWORD GetModuleFileName(HMODULE h, char* buf, DWORD size)
         ssize_t n;
         (void)h;
         if (!buf || !size) return 0;
+#ifdef __APPLE__
+        {
+                char raw[4096];
+                uint32_t rawSize = sizeof(raw);
+                n = 0;
+                buf[0] = '\0';
+                if (_NSGetExecutablePath(raw, &rawSize) == 0)
+                {
+                        char real[PATH_MAX];
+                        const char* path = realpath(raw, real) ? real : raw;
+                        n = (ssize_t)strlen(path);
+                        if ((size_t)n >= size) n = 0;
+                        else memcpy(buf, path, (size_t)n + 1);
+                }
+        }
+#else
         n = readlink("/proc/self/exe", buf, size - 1);
         if (n < 0) n = 0;
         buf[n] = '\0';
+#endif
         return (DWORD)n;
 }
 
